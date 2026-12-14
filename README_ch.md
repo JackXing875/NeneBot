@@ -2,11 +2,9 @@
 
 # NeneBot
 
-<img src="assets/nene.gif" width="300" alt="Ayachi Nene">
-
 <p>
-  <b>可自托管、基于检索增强（RAG）的绫地宁宁角色聊天机器人</b><br>
-  <i>"メンカタカラメヤサイダブルニンニクアブラマシマシ！"</i>
+  <b>轻量、可自托管的角色聊天引擎</b><br>
+  参考角色：《魔女的夜宴》中的绫地宁宁
 </p>
 
 <p>
@@ -24,12 +22,23 @@
 
 ---
 
-NeneBot 用「角色设定提示词 + 检索到的台词样本」让模型以角色口吻回复：每条消息先用 `BAAI/bge-small-zh-v1.5` 向量化，再用 FAISS 在对话数据集中找到最接近的台词，按意图重排后作为语气参考交给 LLM。它运行在你自己的电脑或服务器上，LLM 可以自由选择。
+NeneBot 让模型用角色本人的口吻说话。你需要提供角色设定卡，台词样本可选。每收到一条消息，NeneBot 会：
+
+1. 用 `BAAI/bge-small-zh-v1.5` 把消息向量化；
+2. 用 FAISS 找出最接近的样本台词；
+3. 按意图重排，再交给 LLM 作为语气参考。
+
+它运行在你自己的电脑或服务器上，LLM 可以自由选择。
+
+参考角色是《魔女的夜宴》中的绫地宁宁。[路线图](docs/ROADMAP.md)的下一个里程碑是让角色无需改代码即可替换。
+
+> [!NOTE]
+> 本仓库不包含游戏中的任何文本或美术素材。开箱即用时，NeneBot 只根据角色设定卡回复。如何加入你有权使用的台词样本和美术素材，见 [data/README.md](data/README.md)。
 
 ## 功能
 
 - **可切换的 LLM**：本地 [Ollama](https://ollama.com)、Claude、DeepSeek 或任意 OpenAI 兼容接口，由 `LLM_PROVIDER` 选择。
-- **检索台词样本**：余弦相似度检索 + 意图感知重排；首次启动时自动构建索引。
+- **检索台词样本**：对你提供的台词样本做余弦相似度检索和意图感知重排；首次启动时自动构建索引。没有样本时不会加载向量模型。
 - **流式输出**：基于 SSE，回复边生成边显示。
 - **多轮记忆**：按会话保存，可存内存或 Redis。
 - **回复语言**跟随用户（中文、英文、日文），也可以按要求切换。
@@ -63,12 +72,12 @@ LLM_MODEL_NAME=qwen2.5
 # ANTHROPIC_API_KEY=...
 ```
 
-> 首次启动时，服务会下载向量模型（约 100 MB），并用 `data/raw/train.jsonl` 在 `vector_store/` 下构建索引，大约需要一两分钟；之后启动会直接复用索引。
+> 没有台词样本时，服务几秒内就能启动，只根据角色设定卡回复。放入 `data/raw/train.jsonl` 后（见 [data/README.md](data/README.md)），下次启动会下载向量模型（约 100 MB），并在 `vector_store/` 下构建索引，大约需要一两分钟。之后启动会直接复用索引。
 
 ### Linux / macOS
 
 ```bash
-./scripts/setup.sh   # 仅首次：虚拟环境、Python 与前端依赖、Ollama 模型、索引
+./scripts/setup.sh   # 仅首次：虚拟环境、Python 与前端依赖、Ollama 模型；有样本时构建索引
 ./scripts/run.sh     # API 在 :8000，网页界面在 http://localhost:5173
 ```
 
@@ -98,11 +107,11 @@ python -m src.cli serve           # http://localhost:8000（界面），/docs（
 docker compose -f deploy/docker_compose.yml up --build    # http://localhost:8000
 ```
 
-会话保存在 Redis 中；索引和模型缓存保存在命名卷里。
+会话保存在 Redis 中；索引和模型缓存保存在命名卷里。如果你本地有台词样本和立绘，镜像会包含它们，请不要公开这样的镜像。
 
 ### Railway
 
-Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和对应的 API Key。`railway.toml` 会构建界面、启动服务，并用 `/health` 做健康检查。分享链接之前请先设置 `API_AUTH_TOKENS`。
+Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和对应的 API Key。`railway.toml` 会构建界面、启动服务，并用 `/health` 做健康检查。分享链接之前请先设置 `API_AUTH_TOKENS`。从公开仓库部署时不含台词样本，详见 [data/README.md](data/README.md#部署)。
 
 ### Telegram
 
@@ -134,7 +143,7 @@ python -m src.cli build-index  用 DATA_PATH 重新构建向量索引
 | `API_AUTH_TOKENS` | 空 | 逗号分隔的访问令牌；为空时 `/v1` 不需要鉴权 |
 | `API_RATE_LIMIT_COUNT` / `_WINDOW_SECONDS` | `20` / `60` | 每个 IP 在窗口内对 `/v1` 的请求上限（0 表示关闭） |
 | `MATCH_THRESHOLD` | `0.55` | 样本被视为「相近」所需的余弦相似度 |
-| `DATA_PATH` | `data/raw/train.jsonl` | 用于建索引的对话数据集 |
+| `DATA_PATH` | `data/raw/train.jsonl` | 用于建索引的台词样本，可选（见 [data/README.md](data/README.md)） |
 | `SESSION_BACKEND` | `memory` | `memory` 或 `redis`（配合 `REDIS_URL`） |
 | `CORS_ALLOW_ORIGINS` | `*` | 允许的浏览器来源 |
 
@@ -169,10 +178,10 @@ data: {"type": "done"}
 | --- | --- |
 | 角色设定与规则 | [`src/services/rag_pipeline.py`](src/services/rag_pipeline.py) 中的 `_CHARACTER_CARD` |
 | 补充人设资料 | [`data/persona/nene.md`](data/persona/nene.md) |
-| 对话样本 | `data/raw/train.jsonl`（ChatML JSONL），修改后运行 `python -m src.cli build-index` |
-| 立绘与背景 | `frontend/public/` |
+| 台词样本 | `data/raw/train.jsonl`（JSONL，不纳入 git），修改后运行 `python -m src.cli build-index` |
+| 立绘与背景 | `frontend/public/nene_sprite.png` 和 `bg_room.png`（不纳入 git） |
 
-宁宁语料相关的数据工具在 `scripts/` 中（`extract_nene_ks.py`、`build_nene_corpus.py`、`promote_dataset.py`、`evaluate_nene_quality.py`）。让角色无需改代码即可替换，是[路线图](docs/ROADMAP.md)的下一步。
+样本格式，以及如何用 `scripts/` 中的脚本从你自己的游戏生成样本，见 [data/README.md](data/README.md)。让角色无需改代码即可替换，是[路线图](docs/ROADMAP.md)的下一步。
 
 ## 项目结构
 
@@ -188,7 +197,7 @@ src/
   adapters/telegram.py  Telegram 机器人
   evaluation/           宁宁数据集的离线质量检查
 frontend/               Vue 3 网页界面
-data/                   对话数据集与人设资料
+data/                   人设资料；你的台词样本放在 data/raw/
 deploy/                 Dockerfile 与 Docker Compose
 scripts/                安装/启动脚本与数据工具
 tests/
@@ -219,6 +228,12 @@ CI 会在 Python 3.11 和 3.12 上运行同样的检查，并构建前端。版�
 </details>
 
 <details>
+<summary><b>宁宁的台词和立绘在哪里？</b></summary>
+
+它们的版权属于 Yuzusoft，本仓库不再分发。没有这些素材时，NeneBot 只根据角色设定卡回复，网页显示纯色渐变背景。如何加入你有权使用的样本和美术素材，见 [data/README.md](data/README.md)。
+</details>
+
+<details>
 <summary><b>需要显卡吗？</b></summary>
 
 不需要。向量模型很小，用 CPU 即可，`requirements.txt` 安装的也是 CPU 版 PyTorch。LLM 跑在哪里取决于你选择的来源。
@@ -228,4 +243,4 @@ CI 会在 Python 3.11 和 3.12 上运行同样的检查，并构建前端。版�
 
 代码采用 [GNU GPL v3.0](LICENSE) 许可。
 
-本项目是非商业的同人项目，仅供学习与研究。《魔女的夜宴》（サノバウィッチ）及其角色、美术与剧本的版权归 Yuzusoft 所有；仓库中的角色美术与台词数据不在代码许可范围内，请勿用于商业用途。
+本项目是非商业的同人项目，仅供学习与研究。《魔女的夜宴》（サノバウィッチ）及其角色、美术与剧本的版权归 Yuzusoft 所有。本仓库不包含游戏中的任何文本或美术素材；你自行加入的素材不在代码许可范围内。

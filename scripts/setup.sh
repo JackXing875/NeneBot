@@ -85,8 +85,13 @@ cd ..
 
 echo "[OK] Frontend dependencies installed."
 
-echo "[INFO] Building the vector index..."
-python -m src.cli build-index
+if [ -f "${DATA_PATH:-data/raw/train.jsonl}" ]; then
+    echo "[INFO] Building the vector index..."
+    python -m src.cli build-index
+else
+    echo "[INFO] No dialogue samples yet: NeneBot will reply from the character card alone."
+    echo "       See data/README.md to add samples."
+fi
 
 echo ""
 echo "======================================================="

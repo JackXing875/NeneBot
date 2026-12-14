@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-A smaller core: the operations layer from the 0.6/0.7 previews is removed, and bugs that broke the default setup are fixed.
+A smaller core: the operations layer from the 0.6/0.7 previews is removed, bugs that broke the default setup are fixed, and the repository no longer ships content from the game. NeneBot is now positioned as a lightweight character chat engine with Ayachi Nene as its reference character (see `docs/ROADMAP.md`).
 
 ### Fixed
 
@@ -21,6 +21,7 @@ A smaller core: the operations layer from the 0.6/0.7 previews is removed, and b
 
 ### Removed (breaking)
 
+- Content from *Sanoba Witch*: the game scripts (`data/raw/jp_routes/`), translations, extracted dialogue (`data/raw/train.jsonl`), sprite, background and the README GIF. Out of the box the bot replies from the character card alone; `data/README.md` explains how to add samples and art you have the right to use. These paths are now ignored by git.
 - Admin console (`/admin`, `/admin/api/*`), including online dataset import and index rebuild. Use `python -m src.cli build-index` or `scripts/promote_dataset.py`.
 - `/metrics`, `/health/live`, `/health/ready`, OpenTelemetry tracing and audit logging. `/health` stays, is public, and returns 503 when the session backend is down.
 - Named, scoped API identities and the token registry file. `API_AUTH_ENABLED`, `API_AUTH_REGISTRY_PATH` and the `name|scope:token` syntax are gone: `API_AUTH_TOKENS` is a plain comma-separated list, and setting it turns authentication on.
@@ -37,6 +38,9 @@ A smaller core: the operations layer from the 0.6/0.7 previews is removed, and b
 - Embedding and session I/O run in worker threads instead of blocking the event loop.
 - In-memory sessions are capped; the least recently used are evicted first.
 - The Makefile is a developer task runner; CI also checks formatting and types and builds the frontend.
+- Without dialogue samples the embedding model, and PyTorch with it, is not loaded, so the server starts in well under a second.
+- `build-index` points to `data/README.md` when `DATA_PATH` is missing; `scripts/build_nene_corpus.py` no longer requires an existing `train.jsonl`.
+- The web UI shows a gradient and hides the sprite when the character art is missing.
 
 ## v0.6.0b1
 

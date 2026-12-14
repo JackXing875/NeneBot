@@ -2,11 +2,9 @@
 
 # NeneBot
 
-<img src="assets/nene.gif" width="300" alt="Ayachi Nene">
-
 <p>
-  <b>A self-hosted, retrieval-augmented chatbot that role-plays Ayachi Nene</b><br>
-  <i>"メンカタカラメヤサイダブルニンニクアブラマシマシ！"</i>
+  <b>A lightweight, self-hosted character chat engine</b><br>
+  Reference character: Ayachi Nene from <i>Sanoba Witch</i>
 </p>
 
 <p>
@@ -24,12 +22,17 @@
 
 ---
 
-NeneBot answers in character by combining a persona prompt with **retrieved dialogue samples**: every message is embedded (`BAAI/bge-small-zh-v1.5`), the closest lines from the dialogue dataset are found with FAISS, reranked by intent, and handed to the LLM as tone references. It runs on your own machine or server, with the LLM of your choice.
+NeneBot gives a character a voice. You provide a character card and, optionally, **dialogue samples**. For each message, NeneBot embeds it (`BAAI/bge-small-zh-v1.5`), finds the closest sample lines with FAISS, reranks them by intent and passes them to the LLM as tone references. It runs on your own machine or server, with the LLM of your choice.
+
+The reference character is Ayachi Nene from *Sanoba Witch*. Making characters swappable without code changes is the next milestone on the [roadmap](docs/ROADMAP.md).
+
+> [!NOTE]
+> This repository contains no text or art from the game. Out of the box NeneBot replies from the character card alone. [data/README.md](data/README.md) explains how to add dialogue samples and art you have the right to use.
 
 ## Features
 
 - **Pluggable LLMs**: local [Ollama](https://ollama.com), Claude, DeepSeek or any OpenAI-compatible API, selected with `LLM_PROVIDER`.
-- **Retrieval for tone**: cosine search over the dialogue dataset plus intent-aware reranking; the index is built automatically on first start.
+- **Retrieval for tone**: cosine search over your dialogue samples plus intent-aware reranking; the index is built automatically on first start. Without samples, the embedding model is not even loaded.
 - **Streaming chat**: server-sent events, so replies appear as they are generated.
 - **Multi-turn memory** per session, in memory or in Redis.
 - **Reply language** follows the user (Chinese, English, Japanese) and can be switched on request.
@@ -63,12 +66,12 @@ LLM_MODEL_NAME=qwen2.5
 # ANTHROPIC_API_KEY=...
 ```
 
-> On first start the server downloads the embedding model (about 100 MB) and builds the vector index from `data/raw/train.jsonl` into `vector_store/`. This takes a minute or two; later starts reuse the index.
+> Without dialogue samples the server starts in seconds and replies from the character card alone. Once `data/raw/train.jsonl` exists ([data/README.md](data/README.md)), the next start downloads the embedding model (about 100 MB) and builds the vector index in `vector_store/`. This takes a minute or two; later starts reuse the index.
 
 ### Linux / macOS
 
 ```bash
-./scripts/setup.sh   # once: virtualenv, Python and frontend dependencies, Ollama model, index
+./scripts/setup.sh   # once: virtualenv, Python and frontend dependencies, Ollama model, index if you have samples
 ./scripts/run.sh     # API on :8000 + web UI on http://localhost:5173
 ```
 
@@ -98,11 +101,11 @@ python -m src.cli serve           # http://localhost:8000 (UI), /docs (API)
 docker compose -f deploy/docker_compose.yml up --build    # http://localhost:8000
 ```
 
-Sessions are stored in Redis; the index and the model cache live in named volumes.
+Sessions are stored in Redis; the index and the model cache live in named volumes. The image includes your local dialogue samples and character art, if you have any, so keep it private.
 
 ### Railway
 
-Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plus the matching API key. `railway.toml` builds the UI, starts the server and uses `/health` as the health check. Set `API_AUTH_TOKENS` before sharing the URL.
+Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plus the matching API key. `railway.toml` builds the UI, starts the server and uses `/health` as the health check. Set `API_AUTH_TOKENS` before sharing the URL. A deployment from the public repository has no dialogue samples; see [data/README.md](data/README.md#deployments).
 
 ### Telegram
 
@@ -134,7 +137,7 @@ All settings are environment variables (or `.env`); see [`.env.example`](.env.ex
 | `API_AUTH_TOKENS` | empty | Comma-separated bearer tokens; empty leaves `/v1` open |
 | `API_RATE_LIMIT_COUNT` / `_WINDOW_SECONDS` | `20` / `60` | Requests per client IP on `/v1` (0 disables) |
 | `MATCH_THRESHOLD` | `0.55` | Cosine similarity a sample needs to count as a close match |
-| `DATA_PATH` | `data/raw/train.jsonl` | Dialogue dataset that is indexed |
+| `DATA_PATH` | `data/raw/train.jsonl` | Dialogue samples to index; optional ([data/README.md](data/README.md)) |
 | `SESSION_BACKEND` | `memory` | `memory` or `redis` (`REDIS_URL`) |
 | `CORS_ALLOW_ORIGINS` | `*` | Allowed browser origins |
 
@@ -169,10 +172,10 @@ Omit `session_id` to start a conversation and send back the one you receive to c
 | --- | --- |
 | Persona and rules | `_CHARACTER_CARD` in [`src/services/rag_pipeline.py`](src/services/rag_pipeline.py) |
 | Extra persona notes | [`data/persona/nene.md`](data/persona/nene.md) |
-| Dialogue samples | `data/raw/train.jsonl` (ChatML JSONL), then `python -m src.cli build-index` |
-| Sprite and background | `frontend/public/` |
+| Dialogue samples | `data/raw/train.jsonl` (JSONL, not tracked by git), then `python -m src.cli build-index` |
+| Sprite and background | `frontend/public/nene_sprite.png` and `bg_room.png` (not tracked by git) |
 
-Dataset tooling for the Nene corpus lives in `scripts/` (`extract_nene_ks.py`, `build_nene_corpus.py`, `promote_dataset.py`, `evaluate_nene_quality.py`). Making characters swappable without code changes is the next step on the [roadmap](docs/ROADMAP.md).
+[data/README.md](data/README.md) describes the sample format and the scripts in `scripts/` that build samples from your own copy of the game. Making characters swappable without code changes is the next step on the [roadmap](docs/ROADMAP.md).
 
 ## Project layout
 
@@ -188,7 +191,7 @@ src/
   adapters/telegram.py  Telegram bot
   evaluation/           offline quality checks for the Nene dataset
 frontend/               Vue 3 web UI
-data/                   dialogue dataset and persona notes
+data/                   persona notes; your dialogue samples go in data/raw/
 deploy/                 Dockerfile and Docker Compose
 scripts/                setup/run helpers and dataset tools
 tests/
@@ -219,6 +222,12 @@ No. The page needs the API. Use `python -m src.cli dev` (UI on port 5173) or bui
 </details>
 
 <details>
+<summary><b>Where are Nene's lines and sprite?</b></summary>
+
+They belong to Yuzusoft and are not distributed with this repository. Without them NeneBot replies from the character card alone and the web UI shows a plain background. See [data/README.md](data/README.md) to add samples and art you have the right to use.
+</details>
+
+<details>
 <summary><b>Does it need a GPU?</b></summary>
 
 No. The embedding model is small and runs on CPU, and `requirements.txt` installs CPU-only PyTorch. The LLM runs wherever your provider runs.
@@ -228,4 +237,4 @@ No. The embedding model is small and runs on CPU, and `requirements.txt` install
 
 Code: [GNU GPL v3.0](LICENSE).
 
-This is a non-commercial fan project for learning and research. *Sanoba Witch* (サノバウィッチ / 魔女的夜宴), its characters, artwork and script are the property of Yuzusoft; the character art and dialogue data in this repository are not covered by the code license. Do not use them commercially.
+This is a non-commercial fan project for learning and research. *Sanoba Witch* (サノバウィッチ / 魔女的夜宴) and its characters, artwork and script are the property of Yuzusoft. This repository contains none of the game's text or art; material you add yourself is not covered by the code license.

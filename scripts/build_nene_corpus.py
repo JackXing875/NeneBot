@@ -332,7 +332,7 @@ def main() -> None:
 
     safe_records = load_jsonl(safe_path)
     review_records = load_jsonl(review_path)
-    legacy_records = load_jsonl(legacy_path)
+    legacy_records = load_jsonl(legacy_path) if legacy_path.exists() else []
 
     (
         filtered_safe_records,

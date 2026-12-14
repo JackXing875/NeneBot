@@ -19,8 +19,8 @@ docs
 assets
 *.md
 
-# Source material for the dataset scripts; the server only needs
-# data/raw/train.jsonl and data/persona/.
+# Source material for the dataset scripts. The server only needs
+# data/persona/ and, if you have one, data/raw/train.jsonl (see data/README.md).
 data/raw/jp_routes
 data/raw/*.txt
 data/raw/nene_ks_*

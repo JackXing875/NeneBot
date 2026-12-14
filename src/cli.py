@@ -131,6 +131,9 @@ def run_build_index(_: argparse.Namespace) -> int:
     from src.core.logger import setup_logging
     from src.services.knowledge import build_index
 
+    if not Path(settings.data_path).is_file():
+        print(f"No dataset at {settings.data_path}; see data/README.md.", file=sys.stderr)
+        return 1
     setup_logging(settings.log_level)
     build_index()
     return 0

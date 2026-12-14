@@ -38,6 +38,15 @@ def test_parser_accepts_every_subcommand(command: str) -> None:
     assert callable(args.handler)
 
 
+def test_build_index_without_a_dataset_points_to_the_data_guide(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setattr(cli.settings, "data_path", str(tmp_path / "missing.jsonl"))
+
+    assert cli.main(["build-index"]) == 1
+    assert "data/README.md" in capsys.readouterr().err
+
+
 def test_url_responds_treats_http_errors_as_alive(monkeypatch) -> None:
     def raise_503(url: str, timeout: float) -> None:
         raise urllib.error.HTTPError(url, 503, "unavailable", {}, None)  # type: ignore[arg-type]

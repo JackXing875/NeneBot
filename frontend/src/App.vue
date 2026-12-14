@@ -1,12 +1,19 @@
 <template>
-  <div class="relative w-full h-screen font-sans overflow-hidden select-none bg-slate-900">
+  <div class="relative w-full h-screen font-sans overflow-hidden select-none bg-slate-900 bg-linear-to-b from-slate-900 via-indigo-950 to-slate-950">
 
-    <div class="absolute inset-0 bg-[url('/bg_room.png')] bg-cover bg-center bg-no-repeat opacity-90 z-0"></div>
+    <!-- Character art is not part of the repository (see data/README.md): without it,
+         the gradient above shows instead of the background and the sprite is hidden. -->
+    <div
+      class="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-90 z-0"
+      :style="{ backgroundImage: `url(${BACKGROUND_URL})` }"
+    ></div>
 
     <div class="absolute bottom-[12vh] left-1/2 -translate-x-1/2 w-full max-w-4xl flex justify-center pointer-events-none z-10">
       <img
-        src="/nene_sprite.png"
+        v-if="showSprite"
+        :src="SPRITE_URL"
         alt="Ayachi Nene"
+        @error="showSprite = false"
         class="h-[75vh] object-contain drop-shadow-[0_15px_35px_rgba(0,0,0,0.6)] transition-all duration-700 ease-in-out"
         style="image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges;"
       />
@@ -90,6 +97,11 @@ import { ref, nextTick, onMounted } from 'vue';
 // ---------------------------------------------------------------------------
 const userInput  = ref('');
 const isStreaming = ref(false);
+
+// Optional art in frontend/public/, bound at runtime so the build works without it.
+const SPRITE_URL = '/nene_sprite.png';
+const BACKGROUND_URL = '/bg_room.png';
+const showSprite = ref(true);
 const messages   = ref([
   { role: 'assistant', content: '保科君，今天想聊些什么呢？', streaming: false },
 ]);
