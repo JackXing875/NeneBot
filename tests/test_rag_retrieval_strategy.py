@@ -29,6 +29,12 @@ class DummyVectorStore:
         return self.results[:top_k]
 
 
+def test_rag_pipeline_without_samples_skips_retrieval() -> None:
+    pipeline = RAGPipeline(vector_store=DummyVectorStore(), embedding_svc=None)  # type: ignore[arg-type]
+
+    assert pipeline.retrieve_and_filter("今天有点累") == []
+
+
 def test_rag_pipeline_reranks_by_intent_and_response_quality() -> None:
     pipeline = RAGPipeline(
         vector_store=DummyVectorStore(),  # type: ignore[arg-type]
@@ -58,8 +64,7 @@ class RelationshipNoiseVectorStore:
             {
                 "query_text": "你会不会也有一点在意我",
                 "bot_response": (
-                    "那个……突然这么问，我会有点困扰。"
-                    "不过，如果对象是保科君的话，我当然会在意。"
+                    "那个……突然这么问，我会有点困扰。不过，如果对象是保科君的话，我当然会在意。"
                 ),
                 "similarity_score": 0.72,
                 "query_tags": ["relationship", "shy"],
@@ -84,8 +89,7 @@ class WitchIntentVectorStore:
             {
                 "query_text": "你是不是魔女",
                 "bot_response": (
-                    "那个……现在突然问这个，我有点不知道该怎么回答。"
-                    "不过，这件事还请先替我保密。"
+                    "那个……现在突然问这个，我有点不知道该怎么回答。不过，这件事还请先替我保密。"
                 ),
                 "similarity_score": 0.72,
                 "query_tags": ["witch", "shy"],

@@ -39,10 +39,6 @@ class FakeTelegramAPI:
         self.delete_webhook_calls += 1
 
 
-class DummyEmbeddingService:
-    pass
-
-
 class DummyVectorStore:
     pass
 
@@ -58,7 +54,6 @@ class DummyLLMClient:
 
 def build_services() -> RuntimeServices:
     return RuntimeServices(
-        embedding_svc=DummyEmbeddingService(),  # type: ignore[arg-type]
         vector_store=DummyVectorStore(),  # type: ignore[arg-type]
         rag_pipeline=DummyRAGPipeline(),  # type: ignore[arg-type]
         llm_client=DummyLLMClient(),  # type: ignore[arg-type]

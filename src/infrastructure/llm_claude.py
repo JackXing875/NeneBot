@@ -1,59 +1,41 @@
-"""Claude API client (via Anthropic SDK)."""
+"""Anthropic Claude provider."""
 
 from __future__ import annotations
 
-import logging
-from typing import AsyncIterator, List, cast
+from collections.abc import AsyncGenerator
+from typing import cast
 
 import anthropic
 from anthropic.types import MessageParam
 
 from src.core.config import settings
-from src.infrastructure.llm_base import BaseLLMClient
-from src.infrastructure.llm_resilience import resilient_stream
-
-logger = logging.getLogger(__name__)
+from src.infrastructure.llm_base import BaseLLMClient, ChatMessages
 
 
 class ClaudeClient(BaseLLMClient):
-    """Streams responses from Claude via the Anthropic Messages API.
+    """Claude takes the system prompt as a separate field, not as a message.
 
-    Claude separates the system prompt from the messages array, so we
-    extract it here before forwarding to the API.
+    Sampling parameters (temperature/top_p) are not sent: current Claude
+    models and API versions reject them.
     """
 
     provider_name = "claude"
 
     def __init__(self) -> None:
-        self._client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
-        self.model = settings.claude_model_name
-        logger.info(f"ClaudeClient initialized with model={self.model}")
+        self._client = anthropic.AsyncAnthropic(
+            api_key=settings.anthropic_api_key,
+            max_retries=settings.llm_max_retries,
+        )
+        self.model_name = settings.claude_model_name
 
-    async def chat_stream(
-        self, messages: list[dict[str, str]]
-    ) -> AsyncIterator[str]:
-        async def stream_factory() -> AsyncIterator[str]:
-            system_content = ""
-            chat_messages: list[dict[str, str]] = []
-            for msg in messages:
-                if msg["role"] == "system":
-                    system_content = msg["content"]
-                else:
-                    chat_messages.append(msg)
-
-            async with self._client.messages.stream(
-                model=self.model,
-                max_tokens=settings.llm_max_tokens_claude,
-                system=system_content,
-                messages=cast(List[MessageParam], chat_messages),
-                temperature=settings.llm_temperature_claude,
-            ) as stream:
-                async for text in stream.text_stream:
-                    yield text
-
-        async for chunk in resilient_stream(
-            stream_factory,
-            provider_name=self.provider_name,
-            model_name=self.model,
-        ):
-            yield chunk
+    async def _stream(self, messages: ChatMessages) -> AsyncGenerator[str, None]:
+        system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+        turns = [m for m in messages if m["role"] != "system"]
+        async with self._client.messages.stream(
+            model=self.model_name,
+            max_tokens=settings.llm_max_tokens_claude,
+            system=system,
+            messages=cast(list[MessageParam], turns),
+        ) as stream:
+            async for text in stream.text_stream:
+                yield text

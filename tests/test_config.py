@@ -30,3 +30,23 @@ def test_settings_allow_data_path_override(monkeypatch) -> None:
     settings = Settings(_env_file=None)
 
     assert settings.data_path == "/tmp/custom-train.jsonl"
+
+
+def test_settings_ignore_unknown_keys_in_env_file(tmp_path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("SOME_OLD_SETTING=1\nLLM_PROVIDER= DeepSeek \n", encoding="utf-8")
+
+    settings = Settings(_env_file=str(env_file))
+
+    assert settings.llm_provider == "deepseek"
+    assert settings.effective_llm_model == settings.openai_compat_model
+
+
+def test_settings_parse_lists(monkeypatch) -> None:
+    monkeypatch.setenv("API_AUTH_TOKENS", "a, b,,")
+    monkeypatch.setenv("CORS_ALLOW_ORIGINS", "http://a.test, http://b.test")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.auth_tokens == ["a", "b"]
+    assert settings.cors_origins == ["http://a.test", "http://b.test"]

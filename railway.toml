@@ -1,14 +1,16 @@
 [build]
 builder = "NIXPACKS"
-# Install Python deps, then build the Vue frontend into frontend/dist
-buildCommand = "pip install -r requirements.txt && cd frontend && npm install && npm run build && cd .."
+# Install Python deps, then build the web UI into frontend/dist
+buildCommand = "pip install -r requirements.txt && cd frontend && npm ci && npm run build"
 
 [deploy]
-# FastAPI serves both the API (/v1/*) and the compiled frontend (/)
-startCommand = "uvicorn src.main:app --host 0.0.0.0 --port $PORT"
+# One process serves the API (/v1/*), /health and the web UI (/).
+# Railway sits behind a proxy: trust its X-Forwarded-For so rate limits see real client IPs.
+startCommand = "uvicorn src.main:app --host 0.0.0.0 --port $PORT --forwarded-allow-ips '*'"
 healthcheckPath = "/health"
-healthcheckTimeout = 300  # Allow time for embedding model download on first deploy
+healthcheckTimeout = 300  # the first deploy downloads the embedding model and builds the index
 
 [[volumes]]
-# Persist the vector index and HuggingFace model cache across deploys
+# Keeps the vector index across deploys. To keep the model cache too,
+# set HF_HOME=/app/vector_store/hf-cache in the service variables.
 mountPath = "/app/vector_store"

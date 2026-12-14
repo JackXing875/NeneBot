@@ -1,70 +1,95 @@
-"""Session storage abstractions and in-memory implementation."""
+"""Per-session chat history: the store interface and the in-memory backend."""
 
 from __future__ import annotations
 
+import threading
 import uuid
-from collections import defaultdict
+from collections import OrderedDict
+from dataclasses import dataclass, field
 from typing import Protocol
 
 ChatMessage = dict[str, str]
 
 
 class SessionStore(Protocol):
-    """Interface for per-session chat history storage."""
+    """Methods are synchronous and may be called from worker threads."""
 
     backend_name: str
 
     def get_or_create(self, session_id: str | None) -> str:
-        """Return an existing session id or create a new one."""
+        """Return the given session id, or a new one."""
 
     def get_history(self, session_id: str) -> list[ChatMessage]:
-        """Return a copy of the persisted message history."""
+        """Return a copy of the stored messages, oldest first."""
 
     def add_turn(self, session_id: str, user_msg: str, assistant_msg: str) -> None:
-        """Append a full user+assistant turn."""
+        """Append one user message and the assistant's reply."""
 
     def get_preferred_language(self, session_id: str) -> str | None:
-        """Return the stored reply-language preference for the session."""
+        """Return the reply language chosen for the session, if any."""
 
     def set_preferred_language(self, session_id: str, language: str | None) -> None:
-        """Persist or clear the session-level reply-language preference."""
+        """Store or clear the session's reply language."""
 
     def clear(self, session_id: str) -> None:
-        """Delete all history for a session."""
+        """Forget the session."""
+
+    def ping(self) -> bool:
+        """Return whether the backend is reachable."""
+
+
+@dataclass
+class _Session:
+    history: list[ChatMessage] = field(default_factory=list)
+    language: str | None = None
 
 
 class InMemorySessionStore:
-    """Process-local session store for development and fallback use."""
+    """Process-local store; the least recently used sessions are evicted first."""
 
     backend_name = "memory"
 
-    def __init__(self, max_history: int = 20) -> None:
-        self._sessions: dict[str, list[ChatMessage]] = defaultdict(list)
-        self._language_preferences: dict[str, str] = {}
+    def __init__(self, max_history: int = 20, max_sessions: int = 10_000) -> None:
         self.max_history = max_history
+        self.max_sessions = max_sessions
+        self._sessions: OrderedDict[str, _Session] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def _touch(self, session_id: str) -> _Session:
+        """Return the session (creating it) and mark it most recently used."""
+        session = self._sessions.pop(session_id, None) or _Session()
+        self._sessions[session_id] = session
+        while len(self._sessions) > self.max_sessions:
+            self._sessions.popitem(last=False)
+        return session
 
     def get_or_create(self, session_id: str | None) -> str:
-        return session_id if session_id else str(uuid.uuid4())
+        return session_id or str(uuid.uuid4())
 
     def get_history(self, session_id: str) -> list[ChatMessage]:
-        return list(self._sessions[session_id])
+        with self._lock:
+            session = self._sessions.get(session_id)
+            return list(session.history) if session else []
 
     def add_turn(self, session_id: str, user_msg: str, assistant_msg: str) -> None:
-        buf = self._sessions[session_id]
-        buf.append({"role": "user", "content": user_msg})
-        buf.append({"role": "assistant", "content": assistant_msg})
-        if len(buf) > self.max_history:
-            self._sessions[session_id] = buf[-self.max_history :]
+        with self._lock:
+            session = self._touch(session_id)
+            session.history.append({"role": "user", "content": user_msg})
+            session.history.append({"role": "assistant", "content": assistant_msg})
+            session.history = session.history[-self.max_history :]
 
     def get_preferred_language(self, session_id: str) -> str | None:
-        return self._language_preferences.get(session_id)
+        with self._lock:
+            session = self._sessions.get(session_id)
+            return session.language if session else None
 
     def set_preferred_language(self, session_id: str, language: str | None) -> None:
-        if language is None:
-            self._language_preferences.pop(session_id, None)
-            return
-        self._language_preferences[session_id] = language
+        with self._lock:
+            self._touch(session_id).language = language
 
     def clear(self, session_id: str) -> None:
-        self._sessions.pop(session_id, None)
-        self._language_preferences.pop(session_id, None)
+        with self._lock:
+            self._sessions.pop(session_id, None)
+
+    def ping(self) -> bool:
+        return True

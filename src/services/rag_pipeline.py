@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from pathlib import Path
 from typing import Any
 
 from src.core.config import settings
-from src.core.metrics import rag_retrieval_duration_ms, rag_retrieval_total
-from src.core.observability import now_ms
-from src.core.tracing import traced_span
-from src.infrastructure.vector_store.faiss_impl import FaissVectorStore
+from src.infrastructure.faiss_store import FaissVectorStore
 from src.services.embedding_svc import EmbeddingService
 from src.services.nene_tagging import infer_tags, is_intimate_noise, is_low_signal_response
 
@@ -56,7 +54,7 @@ _CHARACTER_CARD = """\
 3. 不直接照搬【参考样本】原句，只学习语气、关系感和措辞倾向
 4. 如果样本和当前问题无关，忽略样本内容，只保留宁宁的人格与口吻
 5. 不主动暴露自己"魔女"的秘密身份，除非用户上下文已经明确谈到该设定
-6. 当用户表达烦恼、疲惫或失落时，优先给予温柔、可信、具体的回应\
+6. 当用户表达烦恼、疲惫或失落时，优先给予温柔、可信、具体的回应
 7. 任何时候都以【角色设定】为最高优先级；如果参考样本与角色设定冲突，以角色设定为准
 8. 不要擅自编造学校、职务、社团、经历等事实性设定；拿不准时宁可少说，也不要说错\
 """
@@ -229,7 +227,7 @@ class RAGPipeline:
     """
 
     def __init__(
-        self, vector_store: FaissVectorStore, embedding_svc: EmbeddingService
+        self, vector_store: FaissVectorStore, embedding_svc: EmbeddingService | None
     ) -> None:
         self.vector_store = vector_store
         self.embedding_svc = embedding_svc
@@ -310,9 +308,7 @@ class RAGPipeline:
                 if not any(token in combined_text for token in WITCH_HINTS):
                     score -= _RERANK_NO_WITCH_HINT_PENALTY
                 if query_text.endswith("吧？") or query_text.endswith("吗？") or "是不是" in query:
-                    if any(
-                        token in combined_text for token in ("保密", "外传", "不能说")
-                    ):
+                    if any(token in combined_text for token in ("保密", "外传", "不能说")):
                         score += _RERANK_WITCH_SECRET_BONUS
                     elif "魔女" in combined_text and "保密" not in combined_text:
                         score -= _RERANK_WITCH_NO_SECRET_PENALTY
@@ -341,9 +337,7 @@ class RAGPipeline:
                 token in response_text for token in SUPPORTIVE_HINTS
             ):
                 score += _RERANK_COMFORT_BONUS
-            if "greeting" in query_tags and any(
-                token in response_text for token in GREETING_HINTS
-            ):
+            if "greeting" in query_tags and any(token in response_text for token in GREETING_HINTS):
                 score += _RERANK_GREETING_BONUS
             if "gratitude" in query_tags and any(
                 token in response_text for token in GRATITUDE_HINTS
@@ -377,42 +371,33 @@ class RAGPipeline:
         return reranked
 
     def retrieve_and_filter(self, query: str, top_k: int = 3) -> list[dict[str, Any]]:
-        """Embed query, search FAISS, keep results above cosine threshold."""
-        with traced_span(
-            "rag.retrieve",
-            rag_top_k=top_k,
-            rag_match_threshold=self.match_threshold,
-            query_length=len(query),
-        ) as span:
-            started_at = now_ms()
-            query_embedding = self.embedding_svc.encode([query])[0]
-            search_k = max(top_k * 5, 12)
-            raw = self.vector_store.search(query_embedding, top_k=search_k)
-            filtered = [r for r in raw if r.get("similarity_score", 0.0) >= self.match_threshold]
-            reranked_pool = filtered if filtered else raw
-            final_results = self._rerank_contexts(query, reranked_pool)[:top_k]
-            duration_ms = round(now_ms() - started_at, 2)
-            rag_retrieval_total.inc(top_k=str(top_k))
-            rag_retrieval_duration_ms.observe(duration_ms, top_k=str(top_k))
-            logger.info(
-                "rag_retrieval_completed",
-                extra={
-                    "event": "rag_retrieval_completed",
-                    "query_length": len(query),
-                    "top_k": top_k,
-                    "retrieved_count": len(raw),
-                    "filtered_count": len(filtered),
-                    "final_count": len(final_results),
-                    "match_threshold": self.match_threshold,
-                    "duration_ms": duration_ms,
-                },
-            )
-            if span is not None:
-                span.set_attribute("rag.retrieved_count", len(raw))
-                span.set_attribute("rag.filtered_count", len(filtered))
-                span.set_attribute("rag.final_count", len(final_results))
-                span.set_attribute("rag.duration_ms", duration_ms)
-            return final_results
+        """Search a wide candidate pool, prefer matches above the threshold, rerank.
+
+        When nothing clears `MATCH_THRESHOLD`, the closest samples are still used
+        for tone; the prompt tells the model to ignore their content if unrelated.
+        Without samples (card-only mode, no embedding model) this returns nothing.
+        """
+        if self.embedding_svc is None:
+            return []
+        started = time.perf_counter()
+        query_embedding = self.embedding_svc.encode([query])[0]
+        search_k = max(top_k * 5, 12)
+        raw = self.vector_store.search(query_embedding, top_k=search_k)
+        filtered = [r for r in raw if r.get("similarity_score", 0.0) >= self.match_threshold]
+        reranked_pool = filtered if filtered else raw
+        final_results = self._rerank_contexts(query, reranked_pool)[:top_k]
+        logger.info(
+            "rag_retrieval_completed",
+            extra={
+                "query_length": len(query),
+                "top_k": top_k,
+                "retrieved_count": len(raw),
+                "filtered_count": len(filtered),
+                "final_count": len(final_results),
+                "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+            },
+        )
+        return final_results
 
     # ------------------------------------------------------------------
     # Prompt construction

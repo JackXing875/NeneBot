@@ -1,42 +1,30 @@
 [project]
 name = "nenebot"
 version = "0.7.0b1"
-description = "RAG-powered conversational AI engine featuring Ayachi Nene"
+description = "Self-hosted, retrieval-augmented character chatbot (reference character: Ayachi Nene)"
 authors = [
     { name = "Jack Xing", email = "xjack875@gmail.com" }
 ]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
-# ==========================================
-# Industrial-grade Linter Configuration (Ruff)
-# ==========================================
 [tool.ruff]
-# Set maximum line length for auto-wrapping
 line-length = 100
-# Target Python version for formatting and linting
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
-# Enabled linting rule sets:
-# E, W: Standard PEP8 errors and warnings
-# F: Pyflakes logical errors (e.g., undefined variables)
-# I: isort automatic import sorting
-# B: flake8-bugbear common bug traps
+# E/W: pycodestyle, F: pyflakes, I: import order, B: bugbear
 select = ["E", "F", "I", "W", "B"]
-ignore = ["B008"]
+ignore = ["B008"]  # FastAPI's Depends() in argument defaults
 
 [tool.ruff.lint.isort]
 known-first-party = ["src"]
 
-# ==========================================
-# Strict Static Type Checking (Mypy)
-# ==========================================
 [tool.mypy]
-python_version = "3.10"
-# Extremely strict type checking mode for enterprise standards
+python_version = "3.11"
 strict = true
 ignore_missing_imports = true
-disallow_untyped_defs = true
-warn_return_any = true
-warn_unused_configs = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

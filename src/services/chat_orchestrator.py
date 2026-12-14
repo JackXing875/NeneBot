@@ -1,5 +1,11 @@
-"""Reusable chat orchestration shared by API routes and adapters."""
+"""One chat turn: language choice, retrieval, prompt, LLM call and history update.
 
+Shared by the HTTP API, the Telegram adapter and the evaluation tools.
+"""
+
+from __future__ import annotations
+
+import asyncio
 from dataclasses import dataclass
 from typing import Any
 
@@ -10,23 +16,21 @@ from src.services.session_store import SessionStore
 
 
 @dataclass
-class ChatTurnResult:
-    """Result of a single user turn."""
-
-    reply: str
-    session_id: str
-    contexts: list[dict[str, Any]]
-    messages: list[dict[str, str]]
-
-
-@dataclass
 class PreparedChatTurn:
-    """Prepared messages and context before the LLM call starts."""
+    """Everything needed to call the LLM for one turn."""
 
     session_id: str
     contexts: list[dict[str, Any]]
     messages: list[dict[str, str]]
     response_language: str
+
+
+@dataclass
+class ChatTurnResult:
+    reply: str
+    session_id: str
+    contexts: list[dict[str, Any]]
+    messages: list[dict[str, str]]
 
 
 def prepare_chat_turn(
@@ -37,31 +41,22 @@ def prepare_chat_turn(
     rag: RAGPipeline,
     sessions: SessionStore,
 ) -> PreparedChatTurn:
-    """Prepare a chat turn, including language preference resolution."""
-    effective_session_id = sessions.get_or_create(session_id)
-    history = sessions.get_history(effective_session_id)
-    stored_language = sessions.get_preferred_language(effective_session_id)
-    language_decision = resolve_reply_language(
-        query,
-        stored_preference=stored_language,
-    )
-    if language_decision.persist_language != stored_language:
-        sessions.set_preferred_language(
-            effective_session_id,
-            language_decision.persist_language,
-        )
+    """Blocking (embedding + session I/O): run it in a worker thread from async code."""
+    session_id = sessions.get_or_create(session_id)
+    history = sessions.get_history(session_id)
+    stored_language = sessions.get_preferred_language(session_id)
+    language = resolve_reply_language(query, stored_preference=stored_language)
+    if language.persist_language != stored_language:
+        sessions.set_preferred_language(session_id, language.persist_language)
 
     messages, contexts = rag.process_query(
-        query,
-        top_k,
-        history,
-        response_language=language_decision.response_language,
+        query, top_k, history, response_language=language.response_language
     )
     return PreparedChatTurn(
-        session_id=effective_session_id,
+        session_id=session_id,
         contexts=contexts,
         messages=messages,
-        response_language=language_decision.response_language,
+        response_language=language.response_language,
     )
 
 
@@ -74,8 +69,9 @@ async def generate_chat_turn(
     llm: BaseLLMClient,
     sessions: SessionStore,
 ) -> ChatTurnResult:
-    """Execute one full chat turn and persist session history."""
-    prepared = prepare_chat_turn(
+    """Run a full turn and store it in the session history."""
+    prepared = await asyncio.to_thread(
+        prepare_chat_turn,
         query=query,
         session_id=session_id,
         top_k=top_k,
@@ -83,8 +79,7 @@ async def generate_chat_turn(
         sessions=sessions,
     )
     reply = await llm.chat(prepared.messages)
-    sessions.add_turn(prepared.session_id, query, reply)
-
+    await asyncio.to_thread(sessions.add_turn, prepared.session_id, query, reply)
     return ChatTurnResult(
         reply=reply,
         session_id=prepared.session_id,
