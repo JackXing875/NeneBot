@@ -63,6 +63,7 @@
           <input
             v-model="userInput"
             type="text"
+            maxlength="4000"
             placeholder="回应她..."
             class="flex-1 bg-white/5 border border-white/10 focus:outline-none focus:border-indigo-400/50 focus:bg-white/10 rounded-full px-6 py-3 text-gray-200 placeholder-gray-500 transition-all duration-300 tracking-wider"
             :disabled="isStreaming"
@@ -101,10 +102,23 @@ const sessionId = ref(null);
 // Prod: same origin (FastAPI serves both frontend and API)
 const STREAM_URL  = '/v1/chat/stream';
 const SESSION_KEY = 'nenebot_session_id';
+const TOKEN_KEY   = 'nenebot_api_token';
 
 onMounted(() => {
   sessionId.value = localStorage.getItem(SESSION_KEY) || null;
 });
+
+function requestStream(text) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  return fetch(STREAM_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ query: text, session_id: sessionId.value, top_k: 3 }),
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -141,12 +155,26 @@ const sendMessage = async () => {
   const assistantIdx = messages.value.length - 1;
 
   try {
-    const response = await fetch(STREAM_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: text, session_id: sessionId.value, top_k: 3 }),
-    });
+    let response = await requestStream(text);
+    if (response.status === 401) {
+      // The server sets API_AUTH_TOKENS: ask once, remember it, retry.
+      const token = (window.prompt('请输入访问令牌（API token）') || '').trim();
+      if (token) {
+        localStorage.setItem(TOKEN_KEY, token);
+        response = await requestStream(text);
+      }
+    }
 
+    if (response.status === 422 && sessionId.value) {
+      // The stored session id is no longer accepted: start a fresh session.
+      sessionId.value = null;
+      localStorage.removeItem(SESSION_KEY);
+      response = await requestStream(text);
+    }
+    if (response.status === 429) {
+      messages.value[assistantIdx].content = '（说得有点太快了……稍等一下再和我说话吧。）';
+      return;
+    }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     const reader  = response.body.getReader();
@@ -178,6 +206,9 @@ const sendMessage = async () => {
           } else if (data.type === 'chunk') {
             messages.value[assistantIdx].content += data.content;
             await scrollToBottom();
+          } else if (data.type === 'error') {
+            const current = messages.value[assistantIdx].content;
+            messages.value[assistantIdx].content = current ? `${current}\n${data.message}` : data.message;
           } else if (data.type === 'done') {
             messages.value[assistantIdx].streaming = false;
           }
