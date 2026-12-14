@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased
+
+A smaller core: the operations layer from the 0.6/0.7 previews is removed, and bugs that broke the default setup are fixed.
+
+### Fixed
+
+- With default settings (no tokens), `/v1/chat` and `/v1/chat/stream` returned 403, so the web UI could not chat; `/health` returned 403 as well, failing the Railway health check.
+- Streaming was buffered: the whole reply arrived at once at the end. Chunks are now forwarded as they arrive, and `LLM_TIMEOUT_SECONDS` limits the wait for the next chunk rather than the whole reply.
+- `LLM_PROVIDER=claude` failed on every request (`temperature` was passed to `messages.stream`). Sampling parameters are no longer sent to Claude.
+- Rate-limited requests returned 500 instead of 429. They now return 429 with `Retry-After`, and error responses carry CORS headers.
+- `frontend/package.json` and its lockfile were never committed (a `*.json` ignore rule), so a fresh clone could not build the web UI.
+- `pip install -r requirements.txt` pulled CUDA PyTorch (several GB); it now installs the CPU build.
+- Docker: the index was rebuilt on every start, volume mount points were owned by root, and Redis was published on the host's port 6379.
+- Files named `*:Zone.Identifier` broke checkouts on Windows.
+- JSON logs dropped `extra` fields, and an import-time `logging.basicConfig` kept the JSON formatter from being installed.
+- Telegram polling stopped at the first network error; it now retries.
+- Clients could pass any `session_id`, including Telegram ones (`telegram:<chat_id>`). Session ids are now validated and queries are limited to 4,000 characters.
+- Two rules of the character card were joined on one line.
+
+### Removed (breaking)
+
+- Admin console (`/admin`, `/admin/api/*`), including online dataset import and index rebuild. Use `python -m src.cli build-index` or `scripts/promote_dataset.py`.
+- `/metrics`, `/health/live`, `/health/ready`, OpenTelemetry tracing and audit logging. `/health` stays, is public, and returns 503 when the session backend is down.
+- Named, scoped API identities and the token registry file. `API_AUTH_ENABLED`, `API_AUTH_REGISTRY_PATH` and the `name|scope:token` syntax are gone: `API_AUTH_TOKENS` is a plain comma-separated list, and setting it turns authentication on.
+- Settings `LLM_TEMPERATURE_CLAUDE`, `MAX_KNOWLEDGE_IMPORT_BYTES`, `TRACING_*` and `METRICS_ENABLED`. Unknown keys in `.env` are now ignored instead of stopping startup.
+- `scripts/launch.py`, `scripts/init_vector_db.py`, `scripts/preprocess.py`, `scripts/build_docker.sh`, `scripts/run_linter.sh`, `RELEASE_CHECKLIST.md`.
+- Unused dependencies: aiofiles, python-dotenv, tqdm, opentelemetry-api, opentelemetry-sdk.
+
+### Changed
+
+- One entry point: `python -m src.cli serve | dev | telegram | build-index`.
+- Python 3.11 or newer is required (3.10 is end of life).
+- The vector index is built on first start when missing or incompatible, and written atomically.
+- Retries are left to the provider SDKs (`LLM_MAX_RETRIES`).
+- Embedding and session I/O run in worker threads instead of blocking the event loop.
+- In-memory sessions are capped; the least recently used are evicted first.
+- The Makefile is a developer task runner; CI also checks formatting and types and builds the frontend.
+
 ## v0.6.0b1
 
 Preview release focused on production groundwork and admin operations.
