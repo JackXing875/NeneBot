@@ -19,7 +19,7 @@ echo [1/5] Checking system prerequisites...
 python --version >nul 2>&1
 if %errorlevel% neq 0 (
     echo [ERROR] Python is not installed or not added to PATH.
-    echo Please install Python 3.10 or later from:
+    echo Please install Python 3.11 or later from:
     echo https://www.python.org/
     echo Make sure to enable "Add Python to PATH" during installation.
     pause
@@ -57,7 +57,7 @@ echo [3/5] Configuring frontend environment...
 cd frontend
 if not exist "node_modules" (
     echo    - Installing frontend dependencies...
-    call npm install --silent
+    call npm ci --silent
 )
 cd ..
 
@@ -76,7 +76,7 @@ echo [5/5] Launching backend and frontend services...
 echo.
 
 :: Start backend service in a new terminal window
-start "NeneBot Backend Service" cmd /c "venv\Scripts\activate && python -m src.main"
+start "NeneBot Backend Service" cmd /c "venv\Scripts\activate && python -m src.cli serve"
 
 :: Start frontend service in a new terminal window
 start "NeneBot Frontend Service" cmd /c "cd frontend && npm run dev"

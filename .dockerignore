@@ -1,0 +1,29 @@
+# Keep the build context small and free of secrets.
+.git
+.github
+**/__pycache__
+**/*.py[cod]
+.venv
+venv
+.env
+.env.*
+.mypy_cache
+.pytest_cache
+.ruff_cache
+
+frontend/node_modules
+frontend/dist
+vector_store
+tests
+docs
+assets
+*.md
+
+# Source material for the dataset scripts; the server only needs
+# data/raw/train.jsonl and data/persona/.
+data/raw/jp_routes
+data/raw/*.txt
+data/raw/nene_ks_*
+data/processed
+data/backups
+data/prompts.yaml

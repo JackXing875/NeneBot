@@ -1,15 +1,48 @@
-# Define phony targets to avoid conflicts with file names
-.PHONY: build run stop
+# Developer shortcuts. Run `make help` to list them.
+PYTHON ?= python3
+COMPOSE = docker compose -f deploy/docker_compose.yml
+CODE = src tests scripts
 
-# Build the Docker image
-build:
-	docker build -t ningning-rag-api -f deploy/Dockerfile .
+.PHONY: help install dev serve index test lint format docker-up docker-down
 
-# Run the Docker container, mapping port 8000
-run:
-	docker run -d -p 8000:8000 --name ningning-api ningning-rag-api
+help:
+	@echo "install      Install Python (dev) and frontend dependencies"
+	@echo "dev          Run the API and the Vite dev server"
+	@echo "serve        Run the API only (serves frontend/dist if built)"
+	@echo "index        Rebuild the vector index from DATA_PATH"
+	@echo "test         Run the test suite"
+	@echo "lint         Ruff lint + format check, mypy"
+	@echo "format       Apply Ruff fixes and formatting"
+	@echo "docker-up    Build and start the app and Redis with Docker Compose"
+	@echo "docker-down  Stop the Docker Compose stack"
 
-# Stop and remove the running container
-stop:
-	docker stop ningning-api
-	docker rm ningning-api
+install:
+	$(PYTHON) -m pip install -r requirements-dev.txt
+	cd frontend && npm ci
+
+dev:
+	$(PYTHON) -m src.cli dev
+
+serve:
+	$(PYTHON) -m src.cli serve
+
+index:
+	$(PYTHON) -m src.cli build-index
+
+test:
+	$(PYTHON) -m pytest
+
+lint:
+	$(PYTHON) -m ruff check $(CODE)
+	$(PYTHON) -m ruff format --check $(CODE)
+	$(PYTHON) -m mypy src
+
+format:
+	$(PYTHON) -m ruff check --fix $(CODE)
+	$(PYTHON) -m ruff format $(CODE)
+
+docker-up:
+	$(COMPOSE) up --build -d
+
+docker-down:
+	$(COMPOSE) down

@@ -1,61 +1,45 @@
-# ==========================================
-# Stage 1: Frontend builder
-# ==========================================
-FROM node:20-slim AS frontend-builder
+# Build:  docker build -f deploy/Dockerfile -t nenebot .
+# Run:    docker compose -f deploy/docker_compose.yml up --build
 
+# ---- Web UI ----
+FROM node:22-slim AS frontend
 WORKDIR /app/frontend
-
-COPY frontend/package*.json ./
-RUN npm ci --silent
-
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# ==========================================
-# Stage 2: Python dependency builder
-# ==========================================
-FROM python:3.10-slim AS python-builder
-
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc build-essential && \
-    rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
-
-COPY requirements.txt .
+# ---- Python dependencies ----
+FROM python:3.12-slim AS python-deps
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt .
+RUN pip install -r requirements.txt
 
-# ==========================================
-# Stage 3: Runtime (Production image)
-# ==========================================
-FROM python:3.10-slim AS runtime
-
-RUN useradd -m -s /bin/bash appuser
-
+# ---- Runtime ----
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
+RUN useradd --create-home appuser
 WORKDIR /app
 
-COPY --from=python-builder /opt/venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-
-# Application code
+COPY --from=python-deps /opt/venv /opt/venv
 COPY src/ ./src/
-COPY scripts/ ./scripts/
 COPY data/ ./data/
+COPY --from=frontend /app/frontend/dist ./frontend/dist
 
-# Compiled frontend
-COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
-
-RUN chown -R appuser:appuser /app
+# Named volumes mount here. The directories must exist and belong to appuser,
+# otherwise Docker creates them owned by root and the app cannot write to them.
+RUN mkdir -p /app/vector_store /home/appuser/.cache/huggingface \
+    && chown -R appuser:appuser /app/vector_store /home/appuser/.cache
 
 USER appuser
-
 EXPOSE 8000
 
-# Build vector index on first run if not present, then start API server
-CMD ["sh", "-c", "python scripts/init_vector_db.py || true && uvicorn src.main:app --host 0.0.0.0 --port 8000"]
+# The first start downloads the embedding model and builds the vector index.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=300s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]

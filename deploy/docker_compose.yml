@@ -1,3 +1,5 @@
+# docker compose -f deploy/docker_compose.yml up --build
+# Needs a .env in the project root (copy .env.example).
 services:
   app:
     build:
@@ -15,14 +17,14 @@ services:
     volumes:
       - vector_store:/app/vector_store
       - huggingface_cache:/home/appuser/.cache/huggingface
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
+    # Not published to the host: only the app container can reach it.
     volumes:
       - redis_data:/data
+    restart: unless-stopped
 
 volumes:
   redis_data:

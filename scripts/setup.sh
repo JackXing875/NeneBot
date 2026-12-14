@@ -13,6 +13,11 @@ if ! command -v python3 &> /dev/null; then
     exit 1
 fi
 
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+    echo "[ERROR] Python 3.11 or newer is required (found $(python3 --version))."
+    exit 1
+fi
+
 if ! command -v npm &> /dev/null; then
     echo "[ERROR] Node.js and npm are not installed."
     echo "Recommended: install via nvm, or run: sudo apt install nodejs npm"
@@ -75,13 +80,13 @@ echo "[OK] Backend dependencies installed."
 echo "[5/5] Setting up frontend interface..."
 
 cd frontend || exit 1
-npm install --silent
+npm ci --silent
 cd ..
 
 echo "[OK] Frontend dependencies installed."
 
-echo "[INFO] Initializing vector database..."
-python scripts/init_vector_db.py
+echo "[INFO] Building the vector index..."
+python -m src.cli build-index
 
 echo ""
 echo "======================================================="
