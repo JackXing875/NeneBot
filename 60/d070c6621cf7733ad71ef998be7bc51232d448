@@ -1,0 +1,30 @@
+tests/test_knowledge.py
+  s_eb9327fbcb3914::t_651efa9edfed93 68-71,75-79,82
+tests/test_rag_retrieval_strategy.py
+  s_eb9327fbcb3914::t_651efa9edfed93 32-37
+src/runtime.py
+  s_eb9327fbcb3914::t_a854e0c99c0477 60-61
+src/services/knowledge.py
+  s_eb9327fbcb3914::t_a854e0c99c0477 7,77-85,90,93-94,97,99-100
+src/services/rag_pipeline.py
+  s_eb9327fbcb3914::t_a854e0c99c0477 229-231,381
+  s_eb9327fbcb3914::t_651efa9edfed93 378,380
+src/services/embedding_svc.py
+  s_eb9327fbcb3914::t_a854e0c99c0477 16-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "60d070c6621cf7733ad71ef998be7bc51232d448",
+  "prompts": {},
+  "sessions": {
+    "s_eb9327fbcb3914": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fafb864-bdc0-469b-a8e3-cf7a5b5fc85f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Schrieffer <xjack875@gmail.com>"
+    }
+  }
+}
