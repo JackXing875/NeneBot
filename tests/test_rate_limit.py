@@ -1,47 +1,45 @@
-import asyncio
+from __future__ import annotations
 
-import pytest
-from fastapi import Request
-from fastapi.responses import Response
-
-from src.core.exceptions import RateLimitExceededError
-from src.core.rate_limit import InMemoryRateLimiter, RateLimitMiddleware
+from src.core import http
+from src.core.http import RateLimiter
 
 
-def test_in_memory_rate_limiter_blocks_after_limit() -> None:
-    limiter = InMemoryRateLimiter(limit=2, window_seconds=60)
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
 
-    limiter.check("client-1")
-    limiter.check("client-1")
-    with pytest.raises(RateLimitExceededError):
-        limiter.check("client-1")
+    def __call__(self) -> float:
+        return self.now
 
 
-def test_rate_limit_middleware_returns_429() -> None:
-    middleware = RateLimitMiddleware(
-        app=lambda scope, receive, send: None,
-        limiter=InMemoryRateLimiter(limit=1, window_seconds=60),
-    )
-    request = Request(
-        {
-            "type": "http",
-            "method": "GET",
-            "path": "/v1/test",
-            "headers": [],
-            "query_string": b"",
-            "client": ("127.0.0.1", 12345),
-            "scheme": "http",
-            "server": ("testserver", 80),
-            "root_path": "",
-            "http_version": "1.1",
-        }
-    )
+def test_blocks_after_the_limit_until_the_window_passes(monkeypatch) -> None:
+    clock = FakeClock()
+    monkeypatch.setattr(http.time, "monotonic", clock)
+    limiter = RateLimiter(limit=2, window_seconds=60)
 
-    async def call_next(_: Request) -> Response:
-        return Response(content=b"ok", status_code=200)
+    assert limiter.retry_after("a") is None
+    assert limiter.retry_after("a") is None
+    assert limiter.retry_after("a") == 60
+    assert limiter.retry_after("b") is None  # clients are counted separately
 
-    first = asyncio.run(middleware.dispatch(request, call_next))
-    assert first.status_code == 200
+    clock.now += 60
+    assert limiter.retry_after("a") is None
 
-    with pytest.raises(RateLimitExceededError):
-        asyncio.run(middleware.dispatch(request, call_next))
+
+def test_zero_limit_disables_rate_limiting() -> None:
+    limiter = RateLimiter(limit=0, window_seconds=60)
+
+    assert all(limiter.retry_after("a") is None for _ in range(100))
+
+
+def test_idle_clients_are_forgotten(monkeypatch) -> None:
+    clock = FakeClock()
+    monkeypatch.setattr(http.time, "monotonic", clock)
+    limiter = RateLimiter(limit=5, window_seconds=1)
+    for client in range(10_001):
+        limiter.retry_after(f"client-{client}")
+
+    clock.now += 2
+    limiter.retry_after("new-client")
+
+    assert len(limiter._hits) == 1

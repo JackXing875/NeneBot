@@ -1,8 +1,8 @@
-"""Custom exception classes for the NeneBot application."""
+"""Application errors that map to a stable API error code and HTTP status."""
 
 
 class NeneBotError(Exception):
-    """Base exception for all NeneBot related errors."""
+    """Base class: carries the error `code` and `status_code` sent to clients."""
 
     def __init__(
         self,
@@ -17,44 +17,22 @@ class NeneBotError(Exception):
         self.status_code = status_code
 
 
-class VectorStoreError(NeneBotError):
-    """Raised when vector database operations fail."""
-
-
-class LLMInferenceError(NeneBotError):
-    """Raised when the LLM service (Ollama) returns an error."""
-
-
-class RateLimitExceededError(NeneBotError):
-    """Raised when a caller exceeds the configured request budget."""
-
-    def __init__(self, message: str = "Too many requests.") -> None:
-        super().__init__(message, code="rate_limited", status_code=429)
-
-
 class AuthenticationError(NeneBotError):
-    """Raised when a protected API is accessed without valid credentials."""
+    """A protected endpoint was called without a valid API token."""
 
     def __init__(self, message: str = "Valid API token required.") -> None:
         super().__init__(message, code="auth_required", status_code=401)
 
 
-class AuthorizationError(NeneBotError):
-    """Raised when a caller lacks the required permission scope."""
-
-    def __init__(self, message: str = "API token lacks required scope.") -> None:
-        super().__init__(message, code="forbidden", status_code=403)
-
-
-class LLMTimeoutError(LLMInferenceError):
-    """Raised when the provider does not answer in time."""
+class LLMTimeoutError(NeneBotError):
+    """The LLM provider stopped sending output for too long."""
 
     def __init__(self, message: str = "LLM provider timed out.") -> None:
         super().__init__(message, code="llm_timeout", status_code=504)
 
 
-class LLMProviderUnavailableError(LLMInferenceError):
-    """Raised when the provider fails after retries are exhausted."""
+class LLMProviderUnavailableError(NeneBotError):
+    """The LLM provider failed (network, auth, quota or server error)."""
 
     def __init__(self, message: str = "LLM provider unavailable.") -> None:
         super().__init__(message, code="llm_unavailable", status_code=503)

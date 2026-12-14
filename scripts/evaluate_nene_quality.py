@@ -34,7 +34,7 @@ def main() -> None:
         run_live_evaluation,
         summarize_dataset,
     )
-    from src.infrastructure.vector_store.faiss_impl import FaissVectorStore
+    from src.infrastructure.faiss_store import FaissVectorStore
     from src.runtime import create_llm_client
     from src.services.embedding_svc import EmbeddingService
     from src.services.rag_pipeline import RAGPipeline
@@ -49,9 +49,7 @@ def main() -> None:
 
     embedding_svc = EmbeddingService()
     vector_store = FaissVectorStore(
-        dimension=settings.vector_dim,
-        index_path=settings.vector_index_path,
-        meta_path=settings.knowledge_meta_path,
+        settings.vector_dim, settings.vector_index_path, settings.knowledge_meta_path
     )
     rag = RAGPipeline(vector_store=vector_store, embedding_svc=embedding_svc)
 

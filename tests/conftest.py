@@ -1,42 +1,19 @@
-from collections.abc import AsyncIterator
-from typing import Any
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from src.infrastructure.faiss_store import FaissVectorStore
 from src.infrastructure.llm_base import BaseLLMClient
-from src.infrastructure.vector_store.faiss_impl import FaissVectorStore
-from src.services.session_store import InMemorySessionStore
+from src.main import create_app
+from src.runtime import RuntimeServices
+from src.services.session_store import InMemorySessionStore, SessionStore
+from tests.fakes import FakeLLMClient, FakeRAGPipeline
 
-
-class FakeLLMClient(BaseLLMClient):
-    def __init__(self, chunks: list[str] | None = None) -> None:
-        self.chunks = chunks or ["stub-reply"]
-
-    async def chat_stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
-        for chunk in self.chunks:
-            yield chunk
-
-
-class FakeRAGPipeline:
-    def process_query(
-        self,
-        query: str,
-        top_k: int = 3,
-        history: list[dict[str, str]] | None = None,
-        response_language: str = "zh",
-    ) -> tuple[list[dict[str, str]], list[dict[str, Any]]]:
-        messages = [{"role": "system", "content": f"stub:{response_language}"}]
-        if history:
-            messages.extend(history)
-        messages.append({"role": "user", "content": query})
-        contexts = [
-            {
-                "query_text": "你喜欢吃什么？",
-                "bot_response": "我喜欢拉面……",
-                "similarity_score": 0.92,
-            }
-        ][:top_k]
-        return messages, contexts
+ClientFactory = Callable[..., TestClient]
 
 
 @pytest.fixture
@@ -46,7 +23,7 @@ def fake_rag_pipeline() -> FakeRAGPipeline:
 
 @pytest.fixture
 def fake_llm_client() -> FakeLLMClient:
-    return FakeLLMClient(["stub-", "reply"])
+    return FakeLLMClient()
 
 
 @pytest.fixture
@@ -55,9 +32,38 @@ def fake_session_store() -> InMemorySessionStore:
 
 
 @pytest.fixture
-def fake_vector_store(tmp_path) -> FaissVectorStore:
+def fake_vector_store(tmp_path: Path) -> FaissVectorStore:
     return FaissVectorStore(
-        dimension=512,
-        index_path=str(tmp_path / "faiss_index.bin"),
-        meta_path=str(tmp_path / "knowledge_base.json"),
+        512, str(tmp_path / "faiss_index.bin"), str(tmp_path / "knowledge_base.json")
     )
+
+
+@pytest.fixture
+def make_client(
+    fake_rag_pipeline: FakeRAGPipeline,
+    fake_session_store: InMemorySessionStore,
+    fake_vector_store: FaissVectorStore,
+) -> Iterator[ClientFactory]:
+    """Build a TestClient for the real app (middleware, auth, handlers) with fake services.
+
+    Patch `settings` before calling the factory: the app reads it when it is built.
+    """
+    clients: list[TestClient] = []
+
+    def factory(
+        llm: BaseLLMClient | None = None, session_store: SessionStore | None = None
+    ) -> TestClient:
+        services = RuntimeServices(
+            vector_store=fake_vector_store,
+            rag_pipeline=fake_rag_pipeline,  # type: ignore[arg-type]
+            llm_client=llm or FakeLLMClient(),
+            session_store=session_store or fake_session_store,
+        )
+        client = TestClient(create_app(services), raise_server_exceptions=False)
+        client.__enter__()  # runs the lifespan
+        clients.append(client)
+        return client
+
+    yield factory
+    for client in clients:
+        client.__exit__(None, None, None)

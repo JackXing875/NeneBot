@@ -1,32 +1,50 @@
-from src.cli import build_backend_command, build_parser, choose_frontend_command
+from __future__ import annotations
+
+import urllib.error
+
+import pytest
+
+from src import cli
 
 
-def test_build_backend_command_supports_reload_flag() -> None:
-    command = build_backend_command(host="127.0.0.1", port=8010, reload=True)
+def test_backend_command_runs_uvicorn() -> None:
+    command = cli.build_backend_command(host="127.0.0.1", port=8010, reload=True)
 
-    assert command[-1] == "--reload"
-    assert "src.main:app" in command
+    assert command[1:4] == ["-m", "uvicorn", "src.main:app"]
     assert "8010" in command
+    assert command[-1] == "--reload"
 
 
-def test_choose_frontend_command_defaults_to_npm_without_lockfile(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    command = choose_frontend_command(tmp_path, port=5179)
+def test_frontend_command_uses_the_resolved_npm_path(monkeypatch) -> None:
+    monkeypatch.setattr(cli.shutil, "which", lambda name: f"/opt/node/bin/{name}")
 
-    assert command[:3] == ["npm", "run", "dev"]
+    command = cli.build_frontend_command(port=5179)
+
+    assert command[:3] == ["/opt/node/bin/npm", "run", "dev"]
     assert command[-1] == "5179"
 
 
-def test_choose_frontend_command_prefers_pnpm_when_lockfile_exists(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    (tmp_path / "pnpm-lock.yaml").write_text("", encoding="utf-8")
+def test_frontend_command_explains_missing_npm(monkeypatch) -> None:
+    monkeypatch.setattr(cli.shutil, "which", lambda name: None)
 
-    command = choose_frontend_command(tmp_path, port=5173)
+    with pytest.raises(RuntimeError, match="npm"):
+        cli.build_frontend_command(port=5173)
 
-    assert command[0] == "pnpm"
+
+@pytest.mark.parametrize("command", ["serve", "local", "web", "dev", "telegram", "build-index"])
+def test_parser_accepts_every_subcommand(command: str) -> None:
+    args = cli.build_parser().parse_args([command])
+
+    assert callable(args.handler)
 
 
-def test_cli_parser_accepts_telegram_subcommand() -> None:
-    parser = build_parser()
+def test_url_responds_treats_http_errors_as_alive(monkeypatch) -> None:
+    def raise_503(url: str, timeout: float) -> None:
+        raise urllib.error.HTTPError(url, 503, "unavailable", {}, None)  # type: ignore[arg-type]
 
-    args = parser.parse_args(["telegram"])
+    monkeypatch.setattr(cli.urllib.request, "urlopen", raise_503)
+    assert cli.url_responds("http://127.0.0.1:1/health")
 
-    assert args.command == "telegram"
+
+def test_url_responds_is_false_when_nothing_listens() -> None:
+    assert not cli.url_responds("http://127.0.0.1:9/health", timeout=0.5)

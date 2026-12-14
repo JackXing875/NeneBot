@@ -131,12 +131,9 @@ def promote_dataset(
         result["destination_after"] = validate_dataset_file(destination)
 
         if rebuild:
-            try:
-                from scripts.init_vector_db import main as rebuild_index  # type: ignore[import]
-            except ModuleNotFoundError:
-                from init_vector_db import main as rebuild_index  # type: ignore[import]
+            from src.services.knowledge import build_index
 
-            rebuild_index()
+            build_index()
             result["rebuild_triggered"] = True
     except Exception:
         if backup_path is not None and backup_path.exists():

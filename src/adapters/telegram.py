@@ -1,19 +1,23 @@
-"""Telegram long-polling adapter for NeneBot."""
+"""Telegram adapter: long polling (`python -m src.cli telegram`) or webhook (via the API)."""
 
 import asyncio
+import logging
+import time
 from dataclasses import dataclass
+from secrets import compare_digest
 from typing import Any, cast
 
 import httpx
 from fastapi import HTTPException
 
 from src.core.config import settings
-from src.core.logger import setup_logger
-from src.core.observability import now_ms
+from src.core.logger import setup_logging
 from src.runtime import RuntimeServices, build_runtime_services
 from src.services.chat_orchestrator import generate_chat_turn
 
-logger = setup_logger()
+logger = logging.getLogger(__name__)
+
+_POLL_RETRY_SECONDS = 5
 
 
 @dataclass
@@ -88,24 +92,13 @@ class TelegramBotRunner:
         if message is None:
             return False
 
-        started_at = now_ms()
+        started = time.perf_counter()
         command_reply = self._handle_command(message)
         if command_reply is not None:
             await self.api.send_message(
                 message.chat_id,
                 command_reply,
                 reply_to_message_id=message.message_id,
-            )
-            logger.info(
-                "telegram_update_handled",
-                extra={
-                    "event": "telegram_update_handled",
-                    "mode": "telegram",
-                    "provider_name": "telegram",
-                    "query_length": len(message.text),
-                    "duration_ms": round(now_ms() - started_at, 2),
-                    "output_chars": len(command_reply),
-                },
             )
             return True
 
@@ -123,16 +116,12 @@ class TelegramBotRunner:
             reply_to_message_id=message.message_id,
         )
         logger.info(
-            "telegram_update_handled",
+            "telegram_reply_sent",
             extra={
-                "event": "telegram_update_handled",
-                "mode": "telegram",
-                "provider_name": "telegram",
                 "query_length": len(message.text),
-                "prompt_messages": len(result.messages),
                 "retrieved_count": len(result.contexts),
-                "duration_ms": round(now_ms() - started_at, 2),
                 "output_chars": len(result.reply),
+                "duration_ms": round((time.perf_counter() - started) * 1000, 1),
             },
         )
         return True
@@ -142,16 +131,18 @@ class TelegramBotRunner:
         offset: int | None = None
         logger.info("Telegram bot polling started.")
         while True:
-            updates = await self.api.get_updates(offset, settings.telegram_poll_timeout)
+            try:
+                updates = await self.api.get_updates(offset, settings.telegram_poll_timeout)
+            except httpx.HTTPError as exc:
+                logger.warning("telegram_poll_failed: %s", exc)
+                await asyncio.sleep(_POLL_RETRY_SECONDS)
+                continue
             for update in updates:
                 offset = int(update["update_id"]) + 1
                 try:
                     await self.handle_update(update)
                 except Exception:
-                    logger.exception(
-                        "telegram_update_failed",
-                        extra={"event": "telegram_update_failed", "mode": "telegram"},
-                    )
+                    logger.exception("telegram_update_failed")
 
     @staticmethod
     def _extract_message(update: dict[str, Any]) -> TelegramMessage | None:
@@ -183,11 +174,7 @@ class TelegramBotRunner:
         command = message.text.split()[0].split("@")[0].lower()
 
         if command == "/start":
-            return (
-                "你好呀，我是宁宁。\n"
-                "直接和我聊天就可以了。\n"
-                "可用命令：/help /reset /model"
-            )
+            return "你好呀，我是宁宁。\n直接和我聊天就可以了。\n可用命令：/help /reset /model"
         if command == "/help":
             return (
                 "使用说明：\n"
@@ -200,9 +187,7 @@ class TelegramBotRunner:
             return "对话记忆已经清空了，我们重新开始吧……"
         if command == "/model":
             llm = self.services.llm_client
-            provider = getattr(llm, "provider_name", llm.__class__.__name__)
-            model = getattr(llm, "model_name", getattr(llm, "model", "unknown"))
-            return f"当前模型后端：{provider}\n当前模型：{model}"
+            return f"当前模型后端：{llm.provider_name}\n当前模型：{llm.model_name}"
 
         return "暂时不支持这个命令，发送 /help 可以查看可用命令。"
 
@@ -212,7 +197,7 @@ def validate_telegram_webhook_secret(header_secret: str | None) -> None:
     expected = settings.telegram_webhook_secret
     if not expected:
         return
-    if header_secret != expected:
+    if not compare_digest((header_secret or "").encode(), expected.encode()):
         raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret.")
 
 
@@ -222,27 +207,13 @@ async def configure_telegram_delivery(api: TelegramBotAPI) -> None:
     if mode == "webhook":
         if not settings.telegram_public_base_url:
             raise RuntimeError("TELEGRAM_PUBLIC_BASE_URL is required when TELEGRAM_MODE=webhook.")
-        webhook_url = (
-            settings.telegram_public_base_url.rstrip("/") + settings.telegram_webhook_path
-        )
+        webhook_url = settings.telegram_public_base_url.rstrip("/") + settings.telegram_webhook_path
         await api.set_webhook(webhook_url, settings.telegram_webhook_secret)
-        logger.info(
-            "telegram_delivery_configured",
-            extra={
-                "event": "telegram_delivery_configured",
-                "mode": "telegram_webhook",
-            },
-        )
+        logger.info("telegram_delivery_configured", extra={"mode": "webhook"})
         return
 
     await api.delete_webhook()
-    logger.info(
-        "telegram_delivery_configured",
-        extra={
-            "event": "telegram_delivery_configured",
-            "mode": "telegram_polling",
-        },
-    )
+    logger.info("telegram_delivery_configured", extra={"mode": "polling"})
 
 
 async def main() -> None:
@@ -250,6 +221,7 @@ async def main() -> None:
     if not settings.telegram_bot_token:
         raise RuntimeError("TELEGRAM_BOT_TOKEN is required to run the Telegram adapter.")
 
+    setup_logging(settings.log_level)
     services = build_runtime_services()
     api = TelegramBotAPI(settings.telegram_bot_token)
     await configure_telegram_delivery(api)

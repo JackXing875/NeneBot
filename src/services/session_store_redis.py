@@ -25,9 +25,7 @@ class RedisSessionStore:
         language_key_prefix: str = "nenebot:session-lang:",
     ) -> None:
         self.client = (
-            client
-            if client is not None
-            else Redis.from_url(redis_url, decode_responses=True)
+            client if client is not None else Redis.from_url(redis_url, decode_responses=True)
         )
         self.max_history = max_history
         self.ttl_seconds = ttl_seconds

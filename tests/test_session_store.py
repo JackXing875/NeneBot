@@ -54,3 +54,34 @@ def test_redis_session_store_persists_and_clears() -> None:
     store.clear(session_id)
     assert store.get_history(session_id) == []
     assert store.get_preferred_language(session_id) is None
+
+
+def test_in_memory_session_store_evicts_least_recently_used_sessions() -> None:
+    store = InMemorySessionStore(max_history=4, max_sessions=2)
+    store.add_turn("a", "u", "a")
+    store.add_turn("b", "u", "a")
+    store.add_turn("a", "u2", "a2")  # "a" is now the most recent
+    store.add_turn("c", "u", "a")
+
+    assert store.get_history("b") == []
+    assert len(store.get_history("a")) == 4
+    assert len(store.get_history("c")) == 2
+
+
+def test_in_memory_session_store_reads_do_not_create_sessions() -> None:
+    store = InMemorySessionStore(max_sessions=1)
+    store.add_turn("kept", "u", "a")
+
+    store.get_history("unknown")
+    store.get_preferred_language("unknown")
+
+    assert store.get_history("kept")
+    assert store.ping() is True
+
+
+def test_redis_session_store_ping() -> None:
+    store = RedisSessionStore(
+        redis_url="redis://unused", client=fakeredis.FakeRedis(decode_responses=True)
+    )
+
+    assert store.ping() is True
