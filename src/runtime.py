@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from src.core.config import settings
 from src.infrastructure.faiss_store import FaissVectorStore
 from src.infrastructure.llm_base import BaseLLMClient
-from src.services.embedding_svc import EmbeddingService
 from src.services.knowledge import load_or_build_index
 from src.services.rag_pipeline import RAGPipeline
 from src.services.session_store import InMemorySessionStore, SessionStore
@@ -58,9 +57,8 @@ def create_session_store() -> SessionStore:
 
 
 def build_runtime_services() -> RuntimeServices:
-    """Load the embedding model and index (building it on first run) and the clients."""
-    embedding_svc = EmbeddingService()
-    vector_store = load_or_build_index(embedding_svc)
+    """Load the index (building it on first run), the embedding model and the clients."""
+    vector_store, embedding_svc = load_or_build_index()
     services = RuntimeServices(
         vector_store=vector_store,
         rag_pipeline=RAGPipeline(vector_store=vector_store, embedding_svc=embedding_svc),

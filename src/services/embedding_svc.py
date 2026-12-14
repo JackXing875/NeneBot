@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import logging
 
-from sentence_transformers import SentenceTransformer
-
 from src.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -15,6 +13,9 @@ class EmbeddingService:
     """Loads the embedding model once; picks CUDA automatically when available."""
 
     def __init__(self, model_name: str | None = None) -> None:
+        # Imported here: it pulls in PyTorch, which card-only mode never needs.
+        from sentence_transformers import SentenceTransformer
+
         name = model_name or settings.embedding_model_name
         logger.info("Loading embedding model: %s", name)
         try:

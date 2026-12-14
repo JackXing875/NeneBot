@@ -65,15 +65,21 @@ def test_load_or_build_index_builds_once(paths: Path, monkeypatch) -> None:
     real_build = knowledge.build_index
     monkeypatch.setattr(knowledge, "build_index", lambda svc: builds.append(1) or real_build(svc))
 
-    assert knowledge.load_or_build_index(embedder).size == 1  # type: ignore[arg-type]
-    assert knowledge.load_or_build_index(embedder).size == 1  # type: ignore[arg-type]
+    for _ in range(2):
+        store, model = knowledge.load_or_build_index(lambda: embedder)  # type: ignore[arg-type,return-value]
+        assert store.size == 1
+        assert model is embedder
     assert builds == [1]
 
 
-def test_load_or_build_index_without_dataset_runs_without_samples(paths: Path) -> None:
-    store = knowledge.load_or_build_index(FakeEmbeddingService())  # type: ignore[arg-type]
+def test_load_or_build_index_without_dataset_skips_the_model(paths: Path) -> None:
+    def load_model() -> FakeEmbeddingService:
+        raise AssertionError("the embedding model must not load when there is nothing to search")
+
+    store, model = knowledge.load_or_build_index(load_model)  # type: ignore[arg-type]
 
     assert store.size == 0
+    assert model is None
 
 
 def test_build_index_rejects_an_empty_dataset(paths: Path) -> None:

@@ -29,6 +29,12 @@ class DummyVectorStore:
         return self.results[:top_k]
 
 
+def test_rag_pipeline_without_samples_skips_retrieval() -> None:
+    pipeline = RAGPipeline(vector_store=DummyVectorStore(), embedding_svc=None)  # type: ignore[arg-type]
+
+    assert pipeline.retrieve_and_filter("今天有点累") == []
+
+
 def test_rag_pipeline_reranks_by_intent_and_response_quality() -> None:
     pipeline = RAGPipeline(
         vector_store=DummyVectorStore(),  # type: ignore[arg-type]

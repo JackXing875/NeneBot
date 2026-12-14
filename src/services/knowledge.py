@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -73,18 +74,27 @@ def build_index(embedding_svc: EmbeddingService | None = None) -> FaissVectorSto
     return store
 
 
-def load_or_build_index(embedding_svc: EmbeddingService) -> FaissVectorStore:
-    """Load the index, building it first when it is missing or incompatible."""
+def load_or_build_index(
+    embedding_factory: Callable[[], EmbeddingService] = EmbeddingService,
+) -> tuple[FaissVectorStore, EmbeddingService | None]:
+    """Load the index, building it first when it is missing or incompatible.
+
+    Also returns the embedding model needed to search it. With no index and no
+    dataset there is nothing to search: the model is not loaded (None) and
+    replies rely on the character card alone.
+    """
     store = FaissVectorStore(
         settings.vector_dim, settings.vector_index_path, settings.knowledge_meta_path
     )
     if store.size:
-        return store
+        return store, embedding_factory()
     if not Path(settings.data_path).exists():
         logger.warning(
-            "No vector index and no dataset at %s; replying without reference samples.",
+            "No dataset at %s: replying from the character card alone. "
+            "See data/README.md to add dialogue samples.",
             settings.data_path,
         )
-        return store
+        return store, None
     logger.info("Building the vector index (the first run takes a minute or two).")
-    return build_index(embedding_svc)
+    embedding_svc = embedding_factory()
+    return build_index(embedding_svc), embedding_svc

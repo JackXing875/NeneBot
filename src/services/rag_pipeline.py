@@ -226,7 +226,9 @@ class RAGPipeline:
         retrieve_and_filter() → build_messages() → [LLM call in router]
     """
 
-    def __init__(self, vector_store: FaissVectorStore, embedding_svc: EmbeddingService) -> None:
+    def __init__(
+        self, vector_store: FaissVectorStore, embedding_svc: EmbeddingService | None
+    ) -> None:
         self.vector_store = vector_store
         self.embedding_svc = embedding_svc
         self.match_threshold: float = settings.match_threshold
@@ -373,7 +375,10 @@ class RAGPipeline:
 
         When nothing clears `MATCH_THRESHOLD`, the closest samples are still used
         for tone; the prompt tells the model to ignore their content if unrelated.
+        Without samples (card-only mode, no embedding model) this returns nothing.
         """
+        if self.embedding_svc is None:
+            return []
         started = time.perf_counter()
         query_embedding = self.embedding_svc.encode([query])[0]
         search_k = max(top_k * 5, 12)
