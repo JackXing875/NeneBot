@@ -1,0 +1,33 @@
+data/README.md
+  s_eb9327fbcb3914::t_706d8c8ec2c17e 5,29,62,85
+CHANGELOG.md
+  s_eb9327fbcb3914::t_706d8c8ec2c17e 5,25,31-32,36-37,43-44
+README.md
+  s_eb9327fbcb3914::t_80e84a5b7304f6 78,81,83-92,103,123,131-134,137-138,183,185,193,213,216,219,232,244
+.env.example
+  s_eb9327fbcb3914::t_706d8c8ec2c17e 68
+docs/ROADMAP.md
+  s_eb9327fbcb3914::t_ee647c4f4b3d45 59,91,101,122-124,141,148,182
+README_ch.md
+  s_eb9327fbcb3914::t_e9f97c8f71ecd3 84,87,89-98,109,129,137-140,143-144,189,191,199,219,222,225,238,250
+deploy/Dockerfile
+  s_eb9327fbcb3914::t_53187339f88e89 48-49
+.gitignore
+  s_eb9327fbcb3914::t_706d8c8ec2c17e 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "84c288ea20ab6e9d792866a42465c1c854d31292",
+  "prompts": {},
+  "sessions": {
+    "s_eb9327fbcb3914": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fafb864-bdc0-469b-a8e3-cf7a5b5fc85f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Schrieffer <xjack875@gmail.com>"
+    }
+  }
+}
