@@ -1,7 +1,7 @@
 import fakeredis
 
-from src.services.session_store import InMemorySessionStore
-from src.services.session_store_redis import RedisSessionStore
+from nenebot.services.session_store import InMemorySessionStore
+from nenebot.services.session_store_redis import RedisSessionStore
 
 
 def test_in_memory_session_store_trims_to_max_history() -> None:

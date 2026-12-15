@@ -2,7 +2,7 @@
 
 [中文](#角色数据)
 
-This repository ships no text or art from *Sanoba Witch*. NeneBot works without them: the character card (`_CHARACTER_CARD` in [`src/services/rag_pipeline.py`](../src/services/rag_pipeline.py)) and [`persona/nene.md`](persona/nene.md) define Nene, and replies come from the model alone. Add dialogue samples and NeneBot retrieves the closest lines as tone references before each reply.
+This repository ships no text or art from *Sanoba Witch*. NeneBot works without them: the character card (`_CHARACTER_CARD` in [`nenebot/services/rag_pipeline.py`](../nenebot/services/rag_pipeline.py)) and [`persona/nene.md`](persona/nene.md) define Nene, and replies come from the model alone. Add dialogue samples and NeneBot retrieves the closest lines as tone references before each reply.
 
 Use only material you have the right to use, and keep it out of git. The paths marked "ignored" below are listed in `.gitignore`.
 
@@ -26,7 +26,7 @@ Use only material you have the right to use, and keep it out of git. The paths m
 Write samples yourself or build them from your copy of the game (next section), then build the index:
 
 ```bash
-python -m src.cli build-index
+nenebot build-index
 ```
 
 The server also builds it on first start when the file exists. Replies with no content of their own, such as "……" or "嗯", are skipped as noise.
@@ -59,7 +59,7 @@ A Docker image built on your machine includes `data/raw/train.jsonl` and the art
 
 本仓库不包含《魔女的夜宴》（サノバウィッチ）的任何文本或美术素材。没有这些内容，NeneBot 也能正常运行。宁宁的角色由两部分定义：
 
-- 设定卡：[`src/services/rag_pipeline.py`](../src/services/rag_pipeline.py) 中的 `_CHARACTER_CARD`
+- 设定卡：[`nenebot/services/rag_pipeline.py`](../nenebot/services/rag_pipeline.py) 中的 `_CHARACTER_CARD`
 - 人设资料：[`persona/nene.md`](persona/nene.md)
 
 在没有台词样本的情况下，回复完全由模型生成。加入台词样本后，每次回复前 NeneBot 会检索最相近的台词作为语气参考。
@@ -82,7 +82,7 @@ A Docker image built on your machine includes `data/raw/train.jsonl` and the art
 样本可以自己写，也可以从你自己的游戏中生成（见下一节）。准备好之后，运行下面的命令构建索引：
 
 ```bash
-python -m src.cli build-index
+nenebot build-index
 ```
 
 如果数据文件已经存在，服务首次启动时也会自动构建索引。没有实际内容的回复（如「……」「嗯」）会被当作噪声跳过。

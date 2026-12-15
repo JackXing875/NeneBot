@@ -5,9 +5,9 @@ import asyncio
 import pytest
 from starlette.requests import Request
 
-from src.core.auth import extract_api_token, is_valid_token, require_api_token
-from src.core.config import settings
-from src.core.exceptions import AuthenticationError
+from nenebot.core.auth import extract_api_token, is_valid_token, require_api_token
+from nenebot.core.config import settings
+from nenebot.core.exceptions import AuthenticationError
 
 
 def make_request(headers: dict[str, str]) -> Request:

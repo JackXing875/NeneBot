@@ -75,13 +75,21 @@ LLM_MODEL_NAME=qwen2.5
 ./scripts/run.sh     # API on :8000 + web UI on http://localhost:5173
 ```
 
-Or step by step:
+Or step by step, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt   # pulls CPU-only PyTorch
+uv sync                  # .venv with the versions pinned in uv.lock, CPU-only PyTorch
 (cd frontend && npm ci)
-python -m src.cli dev
+uv run nenebot dev
+```
+
+or with pip:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt -e .   # the same pinned versions, CPU-only PyTorch
+(cd frontend && npm ci)
+nenebot dev
 ```
 
 ### Windows
@@ -92,7 +100,7 @@ Install Python 3.11+ (tick **Add Python to PATH**), Node.js LTS and, if you use 
 
 ```bash
 (cd frontend && npm ci && npm run build)
-python -m src.cli serve           # http://localhost:8000 (UI), /docs (API)
+nenebot serve           # http://localhost:8000 (UI), /docs (API)
 ```
 
 ### Docker Compose (app + Redis)
@@ -112,7 +120,7 @@ Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plu
 Create a bot with `@BotFather`, set `TELEGRAM_BOT_TOKEN` in `.env`, then:
 
 ```bash
-python -m src.cli telegram
+nenebot telegram
 ```
 
 Commands: `/start`, `/help`, `/reset` (forget this chat), `/model`. For webhook delivery set `TELEGRAM_MODE=webhook`, `TELEGRAM_PUBLIC_BASE_URL` and optionally `TELEGRAM_WEBHOOK_SECRET`, and run the API server; Telegram then posts to `/integrations/telegram/webhook`.
@@ -120,11 +128,13 @@ Commands: `/start`, `/help`, `/reset` (forget this chat), `/model`. For webhook 
 ## Command line
 
 ```text
-python -m src.cli serve        API server (also serves frontend/dist if built); --reload for development
-python -m src.cli dev          API server + Vite dev server (starts Ollama if needed)
-python -m src.cli telegram     Telegram bot, long polling
-python -m src.cli build-index  Rebuild the vector index from DATA_PATH
+nenebot serve        API server (also serves frontend/dist if built); --reload for development
+nenebot dev          API server + Vite dev server (starts Ollama if needed)
+nenebot telegram     Telegram bot, long polling
+nenebot build-index  Rebuild the vector index from DATA_PATH
 ```
+
+Run them in the activated virtualenv, or prefix them with `uv run`. `python -m nenebot` works the same way.
 
 ## Configuration
 
@@ -170,9 +180,9 @@ Omit `session_id` to start a conversation and send back the one you receive to c
 
 | What | Where |
 | --- | --- |
-| Persona and rules | `_CHARACTER_CARD` in [`src/services/rag_pipeline.py`](src/services/rag_pipeline.py) |
+| Persona and rules | `_CHARACTER_CARD` in [`nenebot/services/rag_pipeline.py`](nenebot/services/rag_pipeline.py) |
 | Extra persona notes | [`data/persona/nene.md`](data/persona/nene.md) |
-| Dialogue samples | `data/raw/train.jsonl` (JSONL, not tracked by git), then `python -m src.cli build-index` |
+| Dialogue samples | `data/raw/train.jsonl` (JSONL, not tracked by git), then `nenebot build-index` |
 | Sprite and background | `frontend/public/nene_sprite.png` and `bg_room.png` (not tracked by git) |
 
 [data/README.md](data/README.md) describes the sample format and the scripts in `scripts/` that build samples from your own copy of the game. Making characters swappable without code changes is the next step on the [roadmap](docs/ROADMAP.md).
@@ -180,7 +190,7 @@ Omit `session_id` to start a conversation and send back the one you receive to c
 ## Project layout
 
 ```text
-src/
+nenebot/
   main.py               FastAPI app: chat API, /health, Telegram webhook, web UI
   cli.py                serve | dev | telegram | build-index
   runtime.py            builds the shared services
@@ -200,12 +210,13 @@ tests/
 ## Development
 
 ```bash
-make install   # Python dev dependencies + frontend
+make install   # uv sync (with the dev tools) + npm ci
 make lint      # ruff check, ruff format --check, mypy
 make test      # pytest
+make smoke     # start the app against a fake LLM and check the main endpoints
 ```
 
-CI runs the same checks on Python 3.11 and 3.12 and builds the frontend. See [CHANGELOG.md](CHANGELOG.md) for changes between versions.
+CI runs the checks on Python 3.11 and 3.12, builds the frontend, runs the smoke test on a fresh checkout installed with pip, and builds and tests the Docker image. Dependencies live in `pyproject.toml`; after changing them, run `make lock` to update `uv.lock` and the pinned `requirements.txt`. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request and [CHANGELOG.md](CHANGELOG.md) for changes between versions.
 
 ## FAQ
 
@@ -218,7 +229,7 @@ The LLM call failed. Check `http://localhost:8000/health` and the server log (se
 <details>
 <summary><b>Can I open <code>frontend/index.html</code> directly?</b></summary>
 
-No. The page needs the API. Use `python -m src.cli dev` (UI on port 5173) or build the UI and run `python -m src.cli serve` (port 8000).
+No. The page needs the API. Use `nenebot dev` (UI on port 5173) or build the UI and run `nenebot serve` (port 8000).
 </details>
 
 <details>
@@ -230,7 +241,7 @@ They belong to Yuzusoft and are not distributed with this repository. Without th
 <details>
 <summary><b>Does it need a GPU?</b></summary>
 
-No. The embedding model is small and runs on CPU, and `requirements.txt` installs CPU-only PyTorch. The LLM runs wherever your provider runs.
+No. The embedding model is small and runs on CPU, and both `uv sync` and `requirements.txt` install CPU-only PyTorch on Linux and Windows. The LLM runs wherever your provider runs.
 </details>
 
 ## License

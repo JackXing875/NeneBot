@@ -154,7 +154,7 @@ def test_promote_dataset_rolls_back_destination_when_rebuild_fails(
     )
 
     monkeypatch.setattr(
-        "src.services.knowledge.build_index",
+        "nenebot.services.knowledge.build_index",
         lambda: (_ for _ in ()).throw(RuntimeError("boom")),
     )
 

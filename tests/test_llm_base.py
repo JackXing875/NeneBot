@@ -9,9 +9,9 @@ from contextlib import aclosing
 
 import pytest
 
-from src.core.config import settings
-from src.core.exceptions import LLMProviderUnavailableError, LLMTimeoutError
-from src.infrastructure.llm_base import BaseLLMClient, ChatMessages
+from nenebot.core.config import settings
+from nenebot.core.exceptions import LLMProviderUnavailableError, LLMTimeoutError
+from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages
 from tests.fakes import FakeLLMClient
 
 

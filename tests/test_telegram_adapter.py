@@ -3,13 +3,13 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
-from src.adapters.telegram import (
+from nenebot.adapters.telegram import (
     TelegramBotRunner,
     configure_telegram_delivery,
     validate_telegram_webhook_secret,
 )
-from src.runtime import RuntimeServices
-from src.services.session_store import InMemorySessionStore
+from nenebot.runtime import RuntimeServices
+from nenebot.services.session_store import InMemorySessionStore
 
 
 class FakeTelegramAPI:
@@ -139,19 +139,19 @@ def test_builtin_commands_reply_without_llm_call() -> None:
 
 
 def test_validate_telegram_webhook_secret_allows_matching_secret(monkeypatch) -> None:
-    monkeypatch.setattr("src.adapters.telegram.settings.telegram_webhook_secret", "secret-123")
+    monkeypatch.setattr("nenebot.adapters.telegram.settings.telegram_webhook_secret", "secret-123")
     validate_telegram_webhook_secret("secret-123")
 
 
 def test_validate_telegram_webhook_secret_rejects_invalid_secret(monkeypatch) -> None:
-    monkeypatch.setattr("src.adapters.telegram.settings.telegram_webhook_secret", "secret-123")
+    monkeypatch.setattr("nenebot.adapters.telegram.settings.telegram_webhook_secret", "secret-123")
     with pytest.raises(HTTPException):
         validate_telegram_webhook_secret("wrong")
 
 
 def test_configure_telegram_delivery_for_polling_deletes_webhook(monkeypatch) -> None:
     api = FakeTelegramAPI()
-    monkeypatch.setattr("src.adapters.telegram.settings.telegram_mode", "polling")
+    monkeypatch.setattr("nenebot.adapters.telegram.settings.telegram_mode", "polling")
 
     asyncio.run(configure_telegram_delivery(api))
 
@@ -160,13 +160,15 @@ def test_configure_telegram_delivery_for_polling_deletes_webhook(monkeypatch) ->
 
 def test_configure_telegram_delivery_for_webhook_sets_webhook(monkeypatch) -> None:
     api = FakeTelegramAPI()
-    monkeypatch.setattr("src.adapters.telegram.settings.telegram_mode", "webhook")
+    monkeypatch.setattr("nenebot.adapters.telegram.settings.telegram_mode", "webhook")
     monkeypatch.setattr(
-        "src.adapters.telegram.settings.telegram_public_base_url",
+        "nenebot.adapters.telegram.settings.telegram_public_base_url",
         "https://example.com",
     )
-    monkeypatch.setattr("src.adapters.telegram.settings.telegram_webhook_path", "/telegram/webhook")
-    monkeypatch.setattr("src.adapters.telegram.settings.telegram_webhook_secret", "secret-123")
+    monkeypatch.setattr(
+        "nenebot.adapters.telegram.settings.telegram_webhook_path", "/telegram/webhook"
+    )
+    monkeypatch.setattr("nenebot.adapters.telegram.settings.telegram_webhook_secret", "secret-123")
 
     asyncio.run(configure_telegram_delivery(api))
 

@@ -9,13 +9,20 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# ---- Python dependencies ----
+# ---- Python dependencies, pinned by uv.lock ----
+FROM ghcr.io/astral-sh/uv:0.13.15 AS uv
+
 FROM python:3.12-slim AS python-deps
-ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-COPY requirements.txt .
-RUN pip install -r requirements.txt
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/opt/venv
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+# The app runs from /app (see CMD), so only the dependencies go into the venv.
+RUN uv sync --locked --no-dev --no-install-project
 
 # ---- Runtime ----
 FROM python:3.12-slim
@@ -26,7 +33,7 @@ RUN useradd --create-home appuser
 WORKDIR /app
 
 COPY --from=python-deps /opt/venv /opt/venv
-COPY src/ ./src/
+COPY nenebot/ ./nenebot/
 COPY data/ ./data/
 COPY --from=frontend /app/frontend/dist ./frontend/dist
 
@@ -38,8 +45,10 @@ RUN mkdir -p /app/vector_store /home/appuser/.cache/huggingface \
 USER appuser
 EXPOSE 8000
 
-# The first start downloads the embedding model and builds the vector index.
+# With dialogue samples, the first start downloads the embedding model and
+# builds the vector index; without them the server is ready in seconds.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=300s \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
 
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Inside the container, `python -m nenebot build-index` rebuilds the index.
+CMD ["uvicorn", "nenebot.main:app", "--host", "0.0.0.0", "--port", "8000"]

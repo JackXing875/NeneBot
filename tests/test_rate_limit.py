@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from src.core import http
-from src.core.http import RateLimiter
+from nenebot.core import http
+from nenebot.core.http import RateLimiter
 
 
 class FakeClock:

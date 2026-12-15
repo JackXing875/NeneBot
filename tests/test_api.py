@@ -7,8 +7,9 @@ from typing import Any
 
 import pytest
 
-from src.core.config import settings
-from src.services.session_store import InMemorySessionStore
+from nenebot import __version__
+from nenebot.core.config import settings
+from nenebot.services.session_store import InMemorySessionStore
 from tests.fakes import FakeLLMClient
 
 
@@ -44,7 +45,7 @@ def test_health_is_public_and_describes_the_runtime(make_client, monkeypatch) ->
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "version": settings.api_version,
+        "version": __version__,
         "llm_provider": "fake",
         "llm_model": "fake-model",
         "index_vectors": 0,

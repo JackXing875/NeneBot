@@ -1,0 +1,69 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please remove API keys, tokens and private chat content from logs. Security problems go through [SECURITY.md](https://github.com/JackXing875/NeneBot/blob/main/SECURITY.md), not here.
+        可以用中文填写。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start with `nenebot serve`
+        2. Send "..."
+        3. See the error
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The `version` field of `/health`, or the git commit (`git rev-parse --short HEAD`).
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run NeneBot?
+      options:
+        - uv
+        - pip / virtualenv
+        - setup.sh / run.sh
+        - start_windows.bat
+        - Docker / Docker Compose
+        - Railway
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: LLM provider
+      options:
+        - ollama
+        - claude
+        - deepseek
+        - openai
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Python version
+      placeholder: Ubuntu 24.04, Python 3.12
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Server output around the error. The request id from the error response helps find it.
+      render: text

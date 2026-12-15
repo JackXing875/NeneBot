@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/JackXing875/NeneBot/discussions
+    about: Ask how to set up or customize NeneBot, or discuss an idea before opening an issue.
+  - name: Security vulnerability
+    url: https://github.com/JackXing875/NeneBot/blob/main/SECURITY.md
+    about: Please report security problems privately, as described here.

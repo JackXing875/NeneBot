@@ -73,7 +73,7 @@ source venv/bin/activate
 
 echo "[INFO] Installing backend dependencies..."
 pip install --upgrade pip -q
-pip install -r requirements.txt -q
+pip install -r requirements.txt -e . -q
 
 echo "[OK] Backend dependencies installed."
 
@@ -87,7 +87,7 @@ echo "[OK] Frontend dependencies installed."
 
 if [ -f "${DATA_PATH:-data/raw/train.jsonl}" ]; then
     echo "[INFO] Building the vector index..."
-    python -m src.cli build-index
+    python -m nenebot build-index
 else
     echo "[INFO] No dialogue samples yet: NeneBot will reply from the character card alone."
     echo "       See data/README.md to add samples."

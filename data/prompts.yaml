@@ -3,7 +3,7 @@
 #
 # 说明：
 # - 这是“未来群聊 agent”方向的 prompt 规格文件，不是当前 NeneBot 运行时配置。
-# - 当前仓库的聊天链路仍使用 src/services/rag_pipeline.py 里的 system prompt。
+# - 当前仓库的聊天链路仍使用 nenebot/services/rag_pipeline.py 里的 system prompt。
 # - 本文件默认面向“群聊自主决策 + 工具调用 + 记忆提取 + 长期印象维护”架构。
 # - 因此这里允许出现 silent / search / react / sticker / memory / image 等能力约定。
 

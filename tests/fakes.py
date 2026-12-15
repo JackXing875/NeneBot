@@ -6,7 +6,7 @@ import asyncio
 from collections.abc import AsyncGenerator
 from typing import Any
 
-from src.infrastructure.llm_base import BaseLLMClient, ChatMessages
+from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages
 
 
 class FakeLLMClient(BaseLLMClient):

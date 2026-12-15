@@ -56,7 +56,7 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 **决定：宁宁的数据与美术移出仓库。** 宁宁仍是参考角色，以下两份作者自己写的内容保留：
 
-- 设定卡：`src/services/rag_pipeline.py` 中的 `_CHARACTER_CARD`
+- 设定卡：`nenebot/services/rag_pipeline.py` 中的 `_CHARACTER_CARD`
 - 人设资料：`data/persona/nene.md`
 
 **已移出的内容**：
@@ -88,7 +88,7 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 **简化**：
 
-- 唯一入口：`python -m src.cli serve | dev | telegram | build-index`
+- 唯一入口：`nenebot serve | dev | telegram | build-index`
 - 首次启动自动建索引（原子写入）
 - 重试交给各家 SDK
 - 阻塞操作移出事件循环
@@ -98,7 +98,7 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 | 代码 | 重构前（main） | 重构后 |
 | --- | --- | --- |
-| `src/` | 4,492 行 / 43 个文件 | 3,015 行 / 32 个文件 |
+| `src/`（现为 `nenebot/`） | 4,492 行 / 43 个文件 | 3,015 行 / 32 个文件 |
 | `scripts/` | 1,352 行 / 11 个文件 | 1,063 行 / 6 个文件 |
 | 测试 | 1,905 行，直接调用函数 | 1,731 行，经过真实 HTTP 栈 |
 | 仓库体积（跟踪的文件） | 21.1 MB | 0.4 MB |
@@ -116,13 +116,12 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 ### 阶段 1：可信的基础（v0.8）
 
-- [ ] 合并本次重构，打 tag `v0.8.0`，发布 GitHub Release（附 CHANGELOG）。
+- [x] 合并本次重构，打 tag `v0.8.0`，发布 GitHub Release（附 CHANGELOG）。
 - [x] 把宁宁的数据与美术移出仓库（第 3 节）。
 - [ ] 视情况清理 git 历史中的版权内容（需要强制推送）。
-- [ ] 打包：把 `src` 改名为 `nenebot` 包，依赖写进 `pyproject.toml`，用 uv 或 pip-tools 生成锁文件；提供命令 `nenebot serve`。
-- [ ] 仓库规范：`CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`、Issue/PR 模板，Dependabot（pip、npm、GitHub Actions）。
-- [ ] README 加上演示截图或 GIF（使用原创角色）。
-- [ ] CI 增加 Docker 构建与「全新克隆 → 启动 → 聊天」冒烟测试。
+- [x] 打包：`src` 改名为 `nenebot` 包，依赖写进 `pyproject.toml`，用 uv 生成锁文件 `uv.lock`（另导出锁定版本的 `requirements.txt` 供 pip 使用）；提供命令 `nenebot serve`。
+- [x] 仓库规范：`CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`、Issue/PR 模板，Dependabot（uv、npm、GitHub Actions、Docker）。
+- [x] CI 增加 Docker 构建与「全新克隆 → 启动 → 聊天」冒烟测试（`scripts/smoke_test.py`：假的 LLM，不需要 API key）。
 
 ### 阶段 2：角色可替换（v0.9）——核心价值
 
@@ -139,13 +138,14 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 - [ ] 把 `_CHARACTER_CARD`、`nene.md` 的解析规则、宁宁专属的重排关键词（魔女、超自研等）从代码移到角色包；通用的重排逻辑（标签重叠、低信号惩罚）留在引擎里。
 - [ ] 前端通过 `/v1/character` 获取名字、立绘、问候语，不再写死宁宁。
 - [ ] 内置一个原创示例角色，并写一篇「从零制作一个角色」教程。
+- [ ] README 加上演示截图或 GIF（使用这个原创角色）。
 - [ ] 语料工具（extract / build / promote / evaluate）改为面向任意角色包，目前都写死了宁宁。
 
 ### 阶段 3：对话质量（持续进行）
 
 - [ ] **语言判断**：`language_mode` 按子串匹配，「我英语不好」会被判定为要求英文并永久保存，「你会说日语吗」会切到日文。改为识别明确的切换指令，并允许随时切回。
 - [ ] **检索阈值**：当没有样本超过 `MATCH_THRESHOLD` 时，现在仍会用最接近的样本作语气参考。做成可配置（`nearest` / `none`），并用评测比较效果。
-- [ ] **评测**：把 `src/evaluation` 的基准用例扩展为每个角色包可附带的 `evals.yaml`；在 CI 中运行不调用 LLM 的离线检索评测。
+- [ ] **评测**：把 `nenebot/evaluation` 的基准用例扩展为每个角色包可附带的 `evals.yaml`；在 CI 中运行不调用 LLM 的离线检索评测。
 - [ ] **长对话**：按 token 截断历史，可选摘要记忆。
 - [ ] **模型默认值**：Claude 默认模型目前是 `claude-haiku-4-5-20251001`。Claude 5.x（如 `claude-haiku-5-5`、`claude-sonnet-5-5`）默认开启思考，思考的 token 计入 `max_tokens`，现在的 512 不够用；升级前要同时调整 `max_tokens` 和 effort，并实测效果。
 - [ ] Claude 提示词缓存：设定卡较长时可明显降低成本。
@@ -179,4 +179,4 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 | 项目定位 | 采用「通用角色引擎 + 宁宁为参考角色」（2026-12-14） |
 | 版权内容 | 宁宁的数据与美术移出仓库；git 历史暂不重写（2026-12-14） |
 | 未合并的 `origin/fix/mypy-debt` 分支 | 待定（建议关闭，只借鉴思路） |
-| `src` → `nenebot` 改名是否放在 v0.8 | 待定 |
+| `src` → `nenebot` 改名是否放在 v0.8 | 放在 v0.8，与打包、锁文件一起完成（2026-12-15） |

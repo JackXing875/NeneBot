@@ -1,4 +1,4 @@
-from src.core.config import Settings, resolve_env_files
+from nenebot.core.config import Settings, resolve_env_files
 
 
 def test_settings_load_session_defaults() -> None:
