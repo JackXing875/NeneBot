@@ -116,7 +116,7 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 ### 阶段 1：可信的基础（v0.8）
 
-- [ ] 合并本次重构，打 tag `v0.8.0`，发布 GitHub Release（附 CHANGELOG）。
+- [x] 合并本次重构，打 tag `v0.8.0`，发布 GitHub Release（附 CHANGELOG）。
 - [x] 把宁宁的数据与美术移出仓库（第 3 节）。
 - [ ] 视情况清理 git 历史中的版权内容（需要强制推送）。
 - [x] 打包：`src` 改名为 `nenebot` 包，依赖写进 `pyproject.toml`，用 uv 生成锁文件 `uv.lock`（另导出锁定版本的 `requirements.txt` 供 pip 使用）；提供命令 `nenebot serve`。

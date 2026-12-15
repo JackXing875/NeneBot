@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.0
 
 A smaller core: the operations layer from the 0.6/0.7 previews is removed, bugs that broke the default setup are fixed, the repository no longer ships content from the game, and the code is an installable `nenebot` package with locked dependencies. NeneBot is now positioned as a lightweight character chat engine with Ayachi Nene as its reference character (see `docs/ROADMAP.md`).
 
