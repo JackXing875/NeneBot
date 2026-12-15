@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # requirements.txt is exported from uv.lock (`make lock`). Dependabot bumps
+    # its pins one by one, which can give pip versions that conflict.
+    exclude-paths:
+      - requirements.txt
     groups:
       python:
         patterns: ["*"]
