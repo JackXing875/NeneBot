@@ -31,7 +31,6 @@ models/
 /data/backups/
 /frontend/public/nene_sprite.png
 /frontend/public/bg_room.png
-/assets/nene.gif
 
 # Frontend
 node_modules/

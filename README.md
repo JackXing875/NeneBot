@@ -2,6 +2,8 @@
 
 # NeneBot
 
+<img src="assets/nene.gif" width="300" alt="Ayachi Nene">
+
 <p>
   <b>A lightweight, self-hosted character chat engine</b><br>
   Reference character: Ayachi Nene from <i>Sanoba Witch</i>
@@ -27,7 +29,7 @@ NeneBot gives a character a voice. You provide a character card and, optionally,
 The reference character is Ayachi Nene from *Sanoba Witch*. Making characters swappable without code changes is the next milestone on the [roadmap](docs/ROADMAP.md).
 
 > [!NOTE]
-> This repository contains no text or art from the game. Out of the box NeneBot replies from the character card alone. [data/README.md](data/README.md) explains how to add dialogue samples and art you have the right to use.
+> This repository contains no scripts, dialogue, sprites or backgrounds from the game. Out of the box NeneBot replies from the character card alone. [data/README.md](data/README.md) explains how to add dialogue samples and art you have the right to use.
 
 ## Features
 
@@ -248,4 +250,4 @@ No. The embedding model is small and runs on CPU, and both `uv sync` and `requir
 
 Code: [GNU GPL v3.0](LICENSE).
 
-This is a non-commercial fan project for learning and research. *Sanoba Witch* (サノバウィッチ / 魔女的夜宴) and its characters, artwork and script are the property of Yuzusoft. This repository contains none of the game's text or art; material you add yourself is not covered by the code license.
+This is a non-commercial fan project for learning and research. *Sanoba Witch* (サノバウィッチ / 魔女的夜宴) and its characters, artwork and script are the property of Yuzusoft. This repository contains none of the game's script, dialogue, sprites or backgrounds; material you add yourself is not covered by the code license.
