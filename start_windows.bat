@@ -47,7 +47,7 @@ if not exist "venv" (
 
 call venv\Scripts\activate
 echo    - Installing/updating backend dependencies...
-pip install -r requirements.txt -q
+pip install -r requirements.txt -e . -q
 
 echo Backend environment ready.
 
@@ -76,7 +76,7 @@ echo [5/5] Launching backend and frontend services...
 echo.
 
 :: Start backend service in a new terminal window
-start "NeneBot Backend Service" cmd /c "venv\Scripts\activate && python -m src.cli serve"
+start "NeneBot Backend Service" cmd /c "venv\Scripts\activate && python -m nenebot serve"
 
 :: Start frontend service in a new terminal window
 start "NeneBot Frontend Service" cmd /c "cd frontend && npm run dev"
