@@ -81,13 +81,21 @@ LLM_MODEL_NAME=qwen2.5
 ./scripts/run.sh     # API 在 :8000，网页界面在 http://localhost:5173
 ```
 
-也可以手动执行：
+也可以用 [uv](https://docs.astral.sh/uv/) 手动执行：
 
 ```bash
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt   # 安装的是 CPU 版 PyTorch
+uv sync                  # 在 .venv 中安装 uv.lock 锁定的版本，PyTorch 为 CPU 版
 (cd frontend && npm ci)
-python -m src.cli dev
+uv run nenebot dev
+```
+
+或者用 pip：
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt -e .   # 同样是锁定的版本，PyTorch 为 CPU 版
+(cd frontend && npm ci)
+nenebot dev
 ```
 
 ### Windows
@@ -98,7 +106,7 @@ python -m src.cli dev
 
 ```bash
 (cd frontend && npm ci && npm run build)
-python -m src.cli serve           # http://localhost:8000（界面），/docs（API 文档）
+nenebot serve           # http://localhost:8000（界面），/docs（API 文档）
 ```
 
 ### Docker Compose（应用 + Redis）
@@ -118,7 +126,7 @@ Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和�
 用 `@BotFather` 创建机器人，把 `TELEGRAM_BOT_TOKEN` 写入 `.env`，然后运行：
 
 ```bash
-python -m src.cli telegram
+nenebot telegram
 ```
 
 命令：`/start`、`/help`、`/reset`（清空本聊天的记忆）、`/model`。如需 webhook 方式，设置 `TELEGRAM_MODE=webhook`、`TELEGRAM_PUBLIC_BASE_URL`（以及可选的 `TELEGRAM_WEBHOOK_SECRET`）后运行 API 服务，Telegram 会把消息推送到 `/integrations/telegram/webhook`。
@@ -126,11 +134,13 @@ python -m src.cli telegram
 ## 命令行
 
 ```text
-python -m src.cli serve        启动 API（若已构建 frontend/dist 也会托管界面）；开发时可加 --reload
-python -m src.cli dev          同时启动 API 和 Vite 开发服务器（需要时自动启动 Ollama）
-python -m src.cli telegram     以长轮询方式运行 Telegram 机器人
-python -m src.cli build-index  用 DATA_PATH 重新构建向量索引
+nenebot serve        启动 API（若已构建 frontend/dist 也会托管界面）；开发时可加 --reload
+nenebot dev          同时启动 API 和 Vite 开发服务器（需要时自动启动 Ollama）
+nenebot telegram     以长轮询方式运行 Telegram 机器人
+nenebot build-index  用 DATA_PATH 重新构建向量索引
 ```
+
+请在激活的虚拟环境中运行，或在命令前加 `uv run`。`python -m nenebot` 与 `nenebot` 等价。
 
 ## 配置
 
@@ -176,9 +186,9 @@ data: {"type": "done"}
 
 | 内容 | 位置 |
 | --- | --- |
-| 角色设定与规则 | [`src/services/rag_pipeline.py`](src/services/rag_pipeline.py) 中的 `_CHARACTER_CARD` |
+| 角色设定与规则 | [`nenebot/services/rag_pipeline.py`](nenebot/services/rag_pipeline.py) 中的 `_CHARACTER_CARD` |
 | 补充人设资料 | [`data/persona/nene.md`](data/persona/nene.md) |
-| 台词样本 | `data/raw/train.jsonl`（JSONL，不纳入 git），修改后运行 `python -m src.cli build-index` |
+| 台词样本 | `data/raw/train.jsonl`（JSONL，不纳入 git），修改后运行 `nenebot build-index` |
 | 立绘与背景 | `frontend/public/nene_sprite.png` 和 `bg_room.png`（不纳入 git） |
 
 样本格式，以及如何用 `scripts/` 中的脚本从你自己的游戏生成样本，见 [data/README.md](data/README.md)。让角色无需改代码即可替换，是[路线图](docs/ROADMAP.md)的下一步。
@@ -186,7 +196,7 @@ data: {"type": "done"}
 ## 项目结构
 
 ```text
-src/
+nenebot/
   main.py               FastAPI 应用：聊天 API、/health、Telegram webhook、网页界面
   cli.py                serve | dev | telegram | build-index
   runtime.py            构建共享服务
@@ -206,12 +216,13 @@ tests/
 ## 开发
 
 ```bash
-make install   # Python 开发依赖 + 前端依赖
+make install   # uv sync（含开发工具）+ npm ci
 make lint      # ruff check、ruff format --check、mypy
 make test      # pytest
+make smoke     # 连接一个假的 LLM 启动应用，检查主要接口
 ```
 
-CI 会在 Python 3.11 和 3.12 上运行同样的检查，并构建前端。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+CI 会在 Python 3.11 和 3.12 上运行这些检查，构建前端，在全新检出并用 pip 安装的环境中运行冒烟测试，并构建和测试 Docker 镜像。依赖写在 `pyproject.toml` 中，修改后运行 `make lock` 更新 `uv.lock` 和锁定版本的 `requirements.txt`。提交 PR 前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 常见问题
 
@@ -224,7 +235,7 @@ CI 会在 Python 3.11 和 3.12 上运行同样的检查，并构建前端。版�
 <details>
 <summary><b>可以直接双击打开 <code>frontend/index.html</code> 吗？</b></summary>
 
-不可以，页面依赖后端 API。请运行 `python -m src.cli dev`（界面在 5173 端口），或构建前端后运行 `python -m src.cli serve`（8000 端口）。
+不可以，页面依赖后端 API。请运行 `nenebot dev`（界面在 5173 端口），或构建前端后运行 `nenebot serve`（8000 端口）。
 </details>
 
 <details>
@@ -236,7 +247,7 @@ CI 会在 Python 3.11 和 3.12 上运行同样的检查，并构建前端。版�
 <details>
 <summary><b>需要显卡吗？</b></summary>
 
-不需要。向量模型很小，用 CPU 即可，`requirements.txt` 安装的也是 CPU 版 PyTorch。LLM 跑在哪里取决于你选择的来源。
+不需要。向量模型很小，用 CPU 即可，在 Linux 和 Windows 上，`uv sync` 和 `requirements.txt` 安装的都是 CPU 版 PyTorch。LLM 跑在哪里取决于你选择的来源。
 </details>
 
 ## 协议

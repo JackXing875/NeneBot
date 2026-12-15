@@ -19,7 +19,7 @@ htmlcov/
 !.env.example
 config/api_tokens.json
 
-# Generated artifacts (rebuilt by `python -m src.cli build-index`)
+# Generated artifacts (rebuilt by `nenebot build-index`)
 /vector_store/
 models/
 .cache/
