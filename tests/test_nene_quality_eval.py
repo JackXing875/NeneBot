@@ -1,4 +1,4 @@
-from src.evaluation.nene_quality import (
+from nenebot.evaluation.nene_quality import (
     analyze_text_flags,
     compare_dataset_summaries,
     score_reply,

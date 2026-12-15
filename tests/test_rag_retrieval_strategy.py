@@ -1,4 +1,4 @@
-from src.services.rag_pipeline import RAGPipeline
+from nenebot.services.rag_pipeline import RAGPipeline
 
 
 class DummyEmbeddingService:

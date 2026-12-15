@@ -26,18 +26,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    from src.core.config import settings
-    from src.evaluation.nene_quality import (
+    from nenebot.core.config import settings
+    from nenebot.evaluation.nene_quality import (
         compare_dataset_summaries,
         evaluate_retrieval,
         render_report,
         run_live_evaluation,
         summarize_dataset,
     )
-    from src.infrastructure.faiss_store import FaissVectorStore
-    from src.runtime import create_llm_client
-    from src.services.embedding_svc import EmbeddingService
-    from src.services.rag_pipeline import RAGPipeline
+    from nenebot.infrastructure.faiss_store import FaissVectorStore
+    from nenebot.runtime import create_llm_client
+    from nenebot.services.embedding_svc import EmbeddingService
+    from nenebot.services.rag_pipeline import RAGPipeline
 
     args = build_parser().parse_args()
     dataset_path = Path(args.dataset or settings.data_path)

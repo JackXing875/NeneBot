@@ -11,10 +11,10 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
-from src.api.schemas import ChatRequest, ChatResponse, ReferenceMeta
-from src.core.auth import require_api_token
-from src.runtime import RuntimeServices
-from src.services.chat_orchestrator import generate_chat_turn, prepare_chat_turn
+from nenebot.api.schemas import ChatRequest, ChatResponse, ReferenceMeta
+from nenebot.core.auth import require_api_token
+from nenebot.runtime import RuntimeServices
+from nenebot.services.chat_orchestrator import generate_chat_turn, prepare_chat_turn
 
 logger = logging.getLogger(__name__)
 

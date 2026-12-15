@@ -1,4 +1,4 @@
-from src.services.language_mode import resolve_reply_language
+from nenebot.services.language_mode import resolve_reply_language
 
 
 def test_explicit_language_switch_persists_english_preference() -> None:

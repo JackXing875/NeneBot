@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 # Bump when the on-disk format changes; old indexes are then ignored and rebuilt.
 INDEX_VERSION = "v2-cosine"
-REBUILD_HINT = "Rebuild it with `python -m src.cli build-index`."
+REBUILD_HINT = "Rebuild it with `nenebot build-index`."
 
 
 class FaissVectorStore:

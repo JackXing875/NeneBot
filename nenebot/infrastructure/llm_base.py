@@ -7,8 +7,8 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import aclosing
 
-from src.core.config import settings
-from src.core.exceptions import LLMProviderUnavailableError, LLMTimeoutError
+from nenebot.core.config import settings
+from nenebot.core.exceptions import LLMProviderUnavailableError, LLMTimeoutError
 
 ChatMessages = list[dict[str, str]]
 

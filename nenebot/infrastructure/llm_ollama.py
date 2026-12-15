@@ -7,8 +7,8 @@ from collections.abc import AsyncGenerator
 
 import httpx
 
-from src.core.config import settings
-from src.infrastructure.llm_base import BaseLLMClient, ChatMessages
+from nenebot.core.config import settings
+from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages
 
 
 class OllamaClient(BaseLLMClient):

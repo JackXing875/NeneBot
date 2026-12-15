@@ -8,8 +8,8 @@ from typing import cast
 from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 
-from src.core.config import settings
-from src.infrastructure.llm_base import BaseLLMClient, ChatMessages
+from nenebot.core.config import settings
+from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages
 
 
 class OpenAICompatClient(BaseLLMClient):

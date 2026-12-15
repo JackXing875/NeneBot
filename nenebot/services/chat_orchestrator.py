@@ -9,10 +9,10 @@ import asyncio
 from dataclasses import dataclass
 from typing import Any
 
-from src.infrastructure.llm_base import BaseLLMClient
-from src.services.language_mode import resolve_reply_language
-from src.services.rag_pipeline import RAGPipeline
-from src.services.session_store import SessionStore
+from nenebot.infrastructure.llm_base import BaseLLMClient
+from nenebot.services.language_mode import resolve_reply_language
+from nenebot.services.rag_pipeline import RAGPipeline
+from nenebot.services.session_store import SessionStore
 
 
 @dataclass

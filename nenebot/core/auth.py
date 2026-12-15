@@ -6,8 +6,8 @@ from secrets import compare_digest
 
 from fastapi import Request
 
-from src.core.config import settings
-from src.core.exceptions import AuthenticationError
+from nenebot.core.config import settings
+from nenebot.core.exceptions import AuthenticationError
 
 
 def extract_api_token(request: Request) -> str | None:

@@ -1,4 +1,4 @@
-"""Telegram adapter: long polling (`python -m src.cli telegram`) or webhook (via the API)."""
+"""Telegram adapter: long polling (`nenebot telegram`) or webhook (via the API)."""
 
 import asyncio
 import logging
@@ -10,10 +10,10 @@ from typing import Any, cast
 import httpx
 from fastapi import HTTPException
 
-from src.core.config import settings
-from src.core.logger import setup_logging
-from src.runtime import RuntimeServices, build_runtime_services
-from src.services.chat_orchestrator import generate_chat_turn
+from nenebot.core.config import settings
+from nenebot.core.logger import setup_logging
+from nenebot.runtime import RuntimeServices, build_runtime_services
+from nenebot.services.chat_orchestrator import generate_chat_turn
 
 logger = logging.getLogger(__name__)
 

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from src.core.config import settings
-from src.services import knowledge
+from nenebot.core.config import settings
+from nenebot.services import knowledge
 from tests.fakes import FakeEmbeddingService
 
 

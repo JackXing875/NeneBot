@@ -1,4 +1,4 @@
-"""Command-line entry point: `python -m src.cli {serve,dev,telegram,build-index}`."""
+"""Command-line entry point: `nenebot {serve,dev,telegram,build-index}` (or `python -m nenebot`)."""
 
 from __future__ import annotations
 
@@ -13,11 +13,11 @@ import urllib.request
 from collections.abc import Sequence
 from pathlib import Path
 
-from src.core.config import PROJECT_ROOT, settings
+from nenebot.core.config import PROJECT_ROOT, settings
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m src.cli", description="Run NeneBot.")
+    parser = argparse.ArgumentParser(prog="nenebot", description="Run NeneBot.")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     serve = subparsers.add_parser(
@@ -53,7 +53,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def build_backend_command(*, host: str, port: int, reload: bool) -> list[str]:
-    command = [sys.executable, "-m", "uvicorn", "src.main:app", "--host", host, "--port", str(port)]
+    command = [
+        sys.executable,
+        "-m",
+        "uvicorn",
+        "nenebot.main:app",
+        "--host",
+        host,
+        "--port",
+        str(port),
+    ]
     if reload:
         command.append("--reload")
     return command
@@ -116,20 +125,20 @@ def terminate_processes(children: Sequence[subprocess.Popen[bytes]]) -> None:
 def run_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
-    uvicorn.run("src.main:app", host=args.host, port=args.port, reload=args.reload)
+    uvicorn.run("nenebot.main:app", host=args.host, port=args.port, reload=args.reload)
     return 0
 
 
 def run_telegram(_: argparse.Namespace) -> int:
-    from src.adapters.telegram import main as telegram_main
+    from nenebot.adapters.telegram import main as telegram_main
 
     asyncio.run(telegram_main())
     return 0
 
 
 def run_build_index(_: argparse.Namespace) -> int:
-    from src.core.logger import setup_logging
-    from src.services.knowledge import build_index
+    from nenebot.core.logger import setup_logging
+    from nenebot.services.knowledge import build_index
 
     if not Path(settings.data_path).is_file():
         print(f"No dataset at {settings.data_path}; see data/README.md.", file=sys.stderr)

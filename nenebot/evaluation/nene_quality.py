@@ -9,16 +9,16 @@ from pathlib import Path
 from statistics import mean
 from typing import Any, cast
 
-from src.evaluation.nene_benchmark_cases import BENCHMARK_CASES
-from src.infrastructure.llm_base import BaseLLMClient
-from src.services.chat_orchestrator import generate_chat_turn
-from src.services.nene_tagging import (
+from nenebot.evaluation.nene_benchmark_cases import BENCHMARK_CASES
+from nenebot.infrastructure.llm_base import BaseLLMClient
+from nenebot.services.chat_orchestrator import generate_chat_turn
+from nenebot.services.nene_tagging import (
     infer_tags,
     is_intimate_noise,
     is_low_signal_response,
 )
-from src.services.rag_pipeline import RAGPipeline
-from src.services.session_store import InMemorySessionStore
+from nenebot.services.rag_pipeline import RAGPipeline
+from nenebot.services.session_store import InMemorySessionStore
 
 EXPLICIT_RE = re.compile(r"肉棒|自慰|高潮|小●穴|射精|做爱|性爱|湿了|乳头|下着|セックス|初体験")
 MOAN_RE = re.compile(r"(?:[哈啊嗯呜噗呼呀唔]{2,}[，、…！]*){3,}")

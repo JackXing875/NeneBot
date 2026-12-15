@@ -6,11 +6,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from src.infrastructure.faiss_store import FaissVectorStore
-from src.infrastructure.llm_base import BaseLLMClient
-from src.main import create_app
-from src.runtime import RuntimeServices
-from src.services.session_store import InMemorySessionStore, SessionStore
+from nenebot.infrastructure.faiss_store import FaissVectorStore
+from nenebot.infrastructure.llm_base import BaseLLMClient
+from nenebot.main import create_app
+from nenebot.runtime import RuntimeServices
+from nenebot.services.session_store import InMemorySessionStore, SessionStore
 from tests.fakes import FakeLLMClient, FakeRAGPipeline
 
 ClientFactory = Callable[..., TestClient]

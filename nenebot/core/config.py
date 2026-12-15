@@ -41,7 +41,6 @@ class Settings(BaseSettings):
 
     # --- Server ---
     api_title: str = "NeneBot API"
-    api_version: str = "0.7.0b1"
     host: str = "0.0.0.0"
     port: int = 8000
     cors_allow_origins: str = "*"  # comma-separated origins, or "*"

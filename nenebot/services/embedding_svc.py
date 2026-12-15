@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from src.core.config import settings
+from nenebot.core.config import settings
 
 logger = logging.getLogger(__name__)
 

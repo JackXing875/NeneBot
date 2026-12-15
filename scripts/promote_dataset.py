@@ -131,7 +131,7 @@ def promote_dataset(
         result["destination_after"] = validate_dataset_file(destination)
 
         if rebuild:
-            from src.services.knowledge import build_index
+            from nenebot.services.knowledge import build_index
 
             build_index()
             result["rebuild_triggered"] = True

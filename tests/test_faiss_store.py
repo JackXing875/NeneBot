@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.infrastructure.faiss_store import INDEX_VERSION, FaissVectorStore
+from nenebot.infrastructure.faiss_store import INDEX_VERSION, FaissVectorStore
 
 
 def unit(dimension: int, position: int) -> list[float]:

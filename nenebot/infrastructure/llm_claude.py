@@ -8,8 +8,8 @@ from typing import cast
 import anthropic
 from anthropic.types import MessageParam
 
-from src.core.config import settings
-from src.infrastructure.llm_base import BaseLLMClient, ChatMessages
+from nenebot.core.config import settings
+from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages
 
 
 class ClaudeClient(BaseLLMClient):

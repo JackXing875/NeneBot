@@ -7,7 +7,7 @@ import uuid
 
 from redis import Redis
 
-from src.services.session_store import ChatMessage
+from nenebot.services.session_store import ChatMessage
 
 
 class RedisSessionStore:

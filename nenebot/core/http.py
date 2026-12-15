@@ -16,9 +16,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException
 
-from src.core.config import settings
-from src.core.exceptions import NeneBotError
-from src.core.logger import request_id_var
+from nenebot.core.config import settings
+from nenebot.core.exceptions import NeneBotError
+from nenebot.core.logger import request_id_var
 
 logger = logging.getLogger(__name__)
 

@@ -5,12 +5,12 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from src.core.config import settings
-from src.infrastructure.faiss_store import FaissVectorStore
-from src.infrastructure.llm_base import BaseLLMClient
-from src.services.knowledge import load_or_build_index
-from src.services.rag_pipeline import RAGPipeline
-from src.services.session_store import InMemorySessionStore, SessionStore
+from nenebot.core.config import settings
+from nenebot.infrastructure.faiss_store import FaissVectorStore
+from nenebot.infrastructure.llm_base import BaseLLMClient
+from nenebot.services.knowledge import load_or_build_index
+from nenebot.services.rag_pipeline import RAGPipeline
+from nenebot.services.session_store import InMemorySessionStore, SessionStore
 
 logger = logging.getLogger(__name__)
 
@@ -26,14 +26,14 @@ class RuntimeServices:
 def create_llm_client() -> BaseLLMClient:
     """Return the client for `LLM_PROVIDER`."""
     if settings.llm_provider == "claude":
-        from src.infrastructure.llm_claude import ClaudeClient
+        from nenebot.infrastructure.llm_claude import ClaudeClient
 
         return ClaudeClient()
     if settings.llm_provider in ("deepseek", "openai"):
-        from src.infrastructure.llm_openai_compat import OpenAICompatClient
+        from nenebot.infrastructure.llm_openai_compat import OpenAICompatClient
 
         return OpenAICompatClient()
-    from src.infrastructure.llm_ollama import OllamaClient
+    from nenebot.infrastructure.llm_ollama import OllamaClient
 
     return OllamaClient()
 
@@ -41,7 +41,7 @@ def create_llm_client() -> BaseLLMClient:
 def create_session_store() -> SessionStore:
     """Return the `SESSION_BACKEND` store; falls back to memory if Redis is unreachable."""
     if settings.session_backend.lower() == "redis":
-        from src.services.session_store_redis import RedisSessionStore
+        from nenebot.services.session_store_redis import RedisSessionStore
 
         try:
             store = RedisSessionStore(

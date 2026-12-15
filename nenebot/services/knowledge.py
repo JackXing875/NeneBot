@@ -8,10 +8,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from src.core.config import settings
-from src.infrastructure.faiss_store import FaissVectorStore
-from src.services.embedding_svc import EmbeddingService
-from src.services.nene_tagging import infer_tags, should_exclude_from_retrieval
+from nenebot.core.config import settings
+from nenebot.infrastructure.faiss_store import FaissVectorStore
+from nenebot.services.embedding_svc import EmbeddingService
+from nenebot.services.nene_tagging import infer_tags, should_exclude_from_retrieval
 
 logger = logging.getLogger(__name__)
 

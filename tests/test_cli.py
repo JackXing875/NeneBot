@@ -4,13 +4,13 @@ import urllib.error
 
 import pytest
 
-from src import cli
+from nenebot import cli
 
 
 def test_backend_command_runs_uvicorn() -> None:
     command = cli.build_backend_command(host="127.0.0.1", port=8010, reload=True)
 
-    assert command[1:4] == ["-m", "uvicorn", "src.main:app"]
+    assert command[1:4] == ["-m", "uvicorn", "nenebot.main:app"]
     assert "8010" in command
     assert command[-1] == "--reload"
 
