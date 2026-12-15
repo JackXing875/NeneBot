@@ -2,7 +2,7 @@
 
 [中文](#角色数据)
 
-This repository ships no text or art from *Sanoba Witch*. NeneBot works without them: the character card (`_CHARACTER_CARD` in [`nenebot/services/rag_pipeline.py`](../nenebot/services/rag_pipeline.py)) and [`persona/nene.md`](persona/nene.md) define Nene, and replies come from the model alone. Add dialogue samples and NeneBot retrieves the closest lines as tone references before each reply.
+This repository ships no scripts, dialogue, sprites or backgrounds from *Sanoba Witch*. NeneBot works without them: the character card (`_CHARACTER_CARD` in [`nenebot/services/rag_pipeline.py`](../nenebot/services/rag_pipeline.py)) and [`persona/nene.md`](persona/nene.md) define Nene, and replies come from the model alone. Add dialogue samples and NeneBot retrieves the closest lines as tone references before each reply.
 
 Use only material you have the right to use, and keep it out of git. The paths marked "ignored" below are listed in `.gitignore`.
 
@@ -57,7 +57,7 @@ A Docker image built on your machine includes `data/raw/train.jsonl` and the art
 
 # 角色数据
 
-本仓库不包含《魔女的夜宴》（サノバウィッチ）的任何文本或美术素材。没有这些内容，NeneBot 也能正常运行。宁宁的角色由两部分定义：
+本仓库不包含《魔女的夜宴》（サノバウィッチ）的剧本、台词、立绘或背景。没有这些内容，NeneBot 也能正常运行。宁宁的角色由两部分定义：
 
 - 设定卡：[`nenebot/services/rag_pipeline.py`](../nenebot/services/rag_pipeline.py) 中的 `_CHARACTER_CARD`
 - 人设资料：[`persona/nene.md`](persona/nene.md)
