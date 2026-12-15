@@ -1,0 +1,33 @@
+.github/ISSUE_TEMPLATE/bug_report.yml
+  s_eb9327fbcb3914::t_16459356f5b039 1-69
+.github/pull_request_template.md
+  s_eb9327fbcb3914::t_16459356f5b039 1-15
+CODE_OF_CONDUCT.md
+  s_eb9327fbcb3914::t_301c78815248c6 1-15
+.github/dependabot.yml
+  s_eb9327fbcb3914::t_16459356f5b039 1-37
+.github/ISSUE_TEMPLATE/feature_request.yml
+  s_eb9327fbcb3914::t_16459356f5b039 1-25
+CONTRIBUTING.md
+  s_eb9327fbcb3914::t_d5e2fac8de19ad 1-52
+SECURITY.md
+  s_eb9327fbcb3914::t_60fc93eb5eeb2b 1-28
+.github/ISSUE_TEMPLATE/config.yml
+  s_eb9327fbcb3914::t_16459356f5b039 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9fea37240c77340c316e5fe3c8730bda4947bf0",
+  "prompts": {},
+  "sessions": {
+    "s_eb9327fbcb3914": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fafb864-bdc0-469b-a8e3-cf7a5b5fc85f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Schrieffer <xjack875@gmail.com>"
+    }
+  }
+}
