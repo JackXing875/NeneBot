@@ -47,7 +47,7 @@ Changelog = "https://github.com/JackXing875/NeneBot/blob/main/CHANGELOG.md"
 dev = [
     "pytest>=8.3",
     "fakeredis>=2.31",
-    "ruff==0.15.4",
+    "ruff==0.17.7",
     "mypy>=1.15",
 ]
 
