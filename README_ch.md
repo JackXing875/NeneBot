@@ -126,7 +126,7 @@ docker compose -f deploy/docker_compose.yml up --build    # http://localhost:800
 
 ### Railway
 
-Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和对应的 API Key。`railway.toml` 会构建界面、启动服务，并用 `/health` 做健康检查。分享链接之前请先设置 `API_AUTH_TOKENS`。从公开仓库部署时不含台词样本，详见[分享与部署](docs/characters_ch.md#分享与部署)。
+Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和对应的 API Key。`railway.toml` 会构建界面、启动服务，并用 `/health` 做健康检查。分享链接之前请先设置 `API_AUTH_TOKENS`。从公开仓库部署时，宁宁没有台词样本，详见[分享与部署](docs/characters_ch.md#分享与部署)。
 
 ### Telegram
 

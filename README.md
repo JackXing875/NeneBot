@@ -120,7 +120,7 @@ Sessions are stored in Redis; the index and the model cache live in named volume
 
 ### Railway
 
-Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plus the matching API key. `railway.toml` builds the UI, starts the server and uses `/health` as the health check. Set `API_AUTH_TOKENS` before sharing the URL. A deployment from the public repository has no dialogue samples; see [Sharing and deployment](docs/characters.md#sharing-and-deployment).
+Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plus the matching API key. `railway.toml` builds the UI, starts the server and uses `/health` as the health check. Set `API_AUTH_TOKENS` before sharing the URL. A deployment from the public repository has no dialogue samples for Nene; see [Sharing and deployment](docs/characters.md#sharing-and-deployment).
 
 ### Telegram
 
