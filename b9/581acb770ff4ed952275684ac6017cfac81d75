@@ -1,0 +1,42 @@
+nenebot/infrastructure/llm_base.py
+  s_eb9327fbcb3914::t_d439a9cb4c246b 31-32,34,42,47,51
+  s_eb9327fbcb3914::t_426f640df9a87c 49-50,52-54
+nenebot/infrastructure/llm_ollama.py
+  s_eb9327fbcb3914::t_d439a9cb4c246b 23-24,32,40-41
+tests/test_llm_providers.py
+  s_eb9327fbcb3914::t_426f640df9a87c 149-175,211,213,217-218
+  s_eb9327fbcb3914::t_9516f802f86408 58
+  s_eb9327fbcb3914::t_77bea12bd92b9b 1-57,59-148,176-210,212,214-216,219-223
+pyproject.toml
+  s_eb9327fbcb3914::t_b2f7378b9df92e 30
+.env.example
+  s_eb9327fbcb3914::t_54dadd540ac461 20-25,35,40
+  s_eb9327fbcb3914::t_426f640df9a87c 41-42
+nenebot/core/config.py
+  s_eb9327fbcb3914::t_d439a9cb4c246b 57-58,66,70
+  s_eb9327fbcb3914::t_426f640df9a87c 71
+nenebot/infrastructure/llm_claude.py
+  s_eb9327fbcb3914::t_d439a9cb4c246b 9,16-20,36-40,43-44,46,50-53,57-59
+  s_eb9327fbcb3914::t_f9693d89755b44 6,10,45,47
+nenebot/infrastructure/llm_openai_compat.py
+  s_eb9327fbcb3914::t_d439a9cb4c246b 6,35,42
+  s_eb9327fbcb3914::t_426f640df9a87c 27-34
+uv.lock
+  s_eb9327fbcb3914::t_83794f1b1e7b6d 1080
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b9581acb770ff4ed952275684ac6017cfac81d75",
+  "prompts": {},
+  "sessions": {
+    "s_eb9327fbcb3914": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fafb864-bdc0-469b-a8e3-cf7a5b5fc85f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Schrieffer <xjack875@gmail.com>"
+    }
+  }
+}
