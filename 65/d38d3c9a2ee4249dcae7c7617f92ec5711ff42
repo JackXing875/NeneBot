@@ -1,0 +1,56 @@
+docs/ROADMAP.md
+  s_eb9327fbcb3914::t_42c948d666a43b 134
+README.md
+  s_eb9327fbcb3914::t_c5a4ba1ad4b40c 138-144
+  s_eb9327fbcb3914::t_42c948d666a43b 208,220,230
+tests/test_docs.py
+  s_eb9327fbcb3914::t_c5a4ba1ad4b40c 15,54-66
+docs/tutorial_ch.md
+  s_eb9327fbcb3914::t_42c948d666a43b 116-117
+CHANGELOG.md
+  s_eb9327fbcb3914::t_42c948d666a43b 13,39-40
+characters/nene/character.yaml
+  s_eb9327fbcb3914::t_be1675b77cf025 49-50
+  s_eb9327fbcb3914::t_b92b1301e1c927 54
+docs/tutorial.md
+  s_eb9327fbcb3914::t_42c948d666a43b 117-118
+nenebot/extraction.py
+  s_eb9327fbcb3914::t_901ff632ce4bad 1,7,11,17-20,22,24-25,28-34,36,41-42,45,67,71-74
+  s_eb9327fbcb3914::t_bb53dc905c8c2f 3-4,6,8-10,23,26-27,35,37-40,43-44,46-61,65-66,68-70,75-104
+nenebot/character.py
+  s_eb9327fbcb3914::t_bb53dc905c8c2f 115-118,153,171,175-176
+.gitignore
+  s_eb9327fbcb3914::t_42c948d666a43b 35
+tests/test_extraction.py
+  s_eb9327fbcb3914::t_b92b1301e1c927 1,3,5,7-9,11-19,21-41,45-55,57-74,76-86,88-89,91-120,124-141,143
+nenebot/cli.py
+  s_eb9327fbcb3914::t_561d9b55d2b6f0 231-234
+  s_eb9327fbcb3914::t_bb53dc905c8c2f 61-75,85-91,210-230,235-240
+README_ch.md
+  s_eb9327fbcb3914::t_c5a4ba1ad4b40c 144-150
+  s_eb9327fbcb3914::t_42c948d666a43b 213,225,235
+nenebot/services/sample_index.py
+  s_eb9327fbcb3914::t_bb53dc905c8c2f 33
+docs/characters_ch.md
+  s_eb9327fbcb3914::t_42c948d666a43b 73-92,136,139-140,145-151
+.dockerignore
+  s_eb9327fbcb3914::t_42c948d666a43b 22
+docs/characters.md
+  s_eb9327fbcb3914::t_42c948d666a43b 74-93,137,140-141,146-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "65d38d3c9a2ee4249dcae7c7617f92ec5711ff42",
+  "prompts": {},
+  "sessions": {
+    "s_eb9327fbcb3914": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fafb864-bdc0-469b-a8e3-cf7a5b5fc85f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Schrieffer <xjack875@gmail.com>"
+    }
+  }
+}
