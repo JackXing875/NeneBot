@@ -114,6 +114,8 @@ The first start with samples takes longer: NeneBot downloads the embedding model
 - **Make the replies as long as you want them to be**, and vary the openings and comparisons, or everything the character says will sound the same.
 - **Write the important answers as samples.** When a message is close to a sample, small models often repeat it almost word for word.
 
+If you already have a script or a transcript of the character, `nenebot extract-samples` [turns it into samples](characters.md#from-a-script-or-transcript).
+
 ## 6. Keep a secret until someone asks
 
 Samples are found by similarity alone, so the one about the festival may turn up when nobody asked. Mark it as an intent, and it is avoided until the user brings it up:

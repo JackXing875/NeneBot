@@ -58,6 +58,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     build_index.set_defaults(handler=run_build_index)
 
+    extract = subparsers.add_parser(
+        "extract-samples", help="Add samples for the current character from scripts or transcripts."
+    )
+    extract.add_argument(
+        "paths", nargs="+", type=existing_path, metavar="PATH", help="A file, or a folder of *.txt."
+    )
+    extract.add_argument(
+        "--speaker",
+        action="append",
+        metavar="NAME",
+        help="The character's name in the files, if it is not the one in the pack. Repeatable.",
+    )
+    extract.add_argument("--dry-run", action="store_true", help="Show the result, write nothing.")
+    extract.set_defaults(handler=run_extract_samples)
+
     evaluate = subparsers.add_parser(
         "evaluate", help="Check the current character against its evals.yaml."
     )
@@ -65,6 +80,13 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.set_defaults(handler=run_evaluate)
 
     return parser
+
+
+def existing_path(value: str) -> Path:
+    path = Path(value)
+    if not path.exists():
+        raise argparse.ArgumentTypeError(f"{value} does not exist")
+    return path
 
 
 def build_backend_command(*, host: str, port: int) -> list[str]:
@@ -182,6 +204,37 @@ def run_build_index(_: argparse.Namespace) -> int:
     if not samples:
         raise CharacterError(f"No samples in {character.samples_path}; see docs/characters.md.")
     build_index(character, samples, EmbeddingService(embedding_model(character)))
+    return 0
+
+
+def run_extract_samples(args: argparse.Namespace) -> int:
+    from nenebot.extraction import append_samples, extract_samples
+
+    character = load_character()
+    names = set(args.speaker or [character.name, character.short_name])
+    files = [
+        file
+        for path in args.paths
+        for file in (sorted(path.rglob("*.txt")) if path.is_dir() else [path])
+    ]
+    found = extract_samples(character, files, names)
+    if not (found.samples or found.known or found.excluded):
+        hint = "No dialogue was found; docs/characters.md describes the formats."
+        if found.others:
+            others = ", ".join(f"{name} ({n})" for name, n in found.others.most_common(10))
+            hint = f"Choose the character with --speaker. Others found: {others}."
+        raise CharacterError(f"No replies by {' or '.join(sorted(names))}. {hint}")
+    print(
+        f"{len(files)} files: {len(found.samples)} new samples for {character.name}, "
+        f"{found.known} known or repeated, {found.excluded} left out by exclude_samples."
+    )
+    if args.dry_run:
+        for user, reply in found.samples[:10]:
+            print(f"  {user} -> {reply}")
+        print("Nothing was written.")
+    elif found.samples:
+        append_samples(character, found.samples)
+        print(f"Added to {character.samples_path}.")
     return 0
 
 

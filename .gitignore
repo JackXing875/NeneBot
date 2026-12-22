@@ -32,7 +32,7 @@ models/
 !/characters/nene/
 /characters/nene/samples.jsonl
 /characters/nene/assets/
-# Working files of the dataset scripts
+# Local working files, such as scripts to extract samples from
 /data/
 # Where the art was before v0.9
 /frontend/public/nene_sprite.png

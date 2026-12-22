@@ -19,7 +19,7 @@ docs
 assets
 *.md
 
-# Working files of the dataset scripts: the server only needs characters/.
+# Local working files: the server only needs characters/.
 data
 
 # Where the art was before v0.9

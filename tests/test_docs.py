@@ -12,6 +12,7 @@ import yaml
 from nenebot.character import load_character
 from nenebot.core.config import PROJECT_ROOT
 from nenebot.evaluation import load_cases
+from nenebot.extraction import extract_samples
 from nenebot.services.intents import IntentMatcher
 from nenebot.services.sample_index import load_samples
 
@@ -50,3 +51,16 @@ def test_the_character_in_the_docs_works(
     assert len(load_samples(character)) == samples
     assert len(load_cases(character)) == cases
     assert IntentMatcher(character).on_topic_only == {"confession"} | secret
+
+
+@pytest.mark.parametrize("guide", ["docs/characters.md", "docs/characters_ch.md"])
+def test_the_transcript_in_the_docs_is_understood(guide, make_character, tmp_path: Path) -> None:
+    text = (PROJECT_ROOT / guide).read_text(encoding="utf-8")
+    example = re.search(r"```text\n((?:Customer|客人).*?)```", text, re.DOTALL)
+    assert example
+    transcript = tmp_path / "transcript.txt"
+    transcript.write_text(example[1], encoding="utf-8")
+
+    found = extract_samples(make_character(), [transcript], {"Momo", "桃桃"})
+
+    assert len(found.samples) == 1

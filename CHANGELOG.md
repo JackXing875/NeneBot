@@ -10,6 +10,7 @@ Characters are swappable. Everything that makes a character lives in one directo
 - Characters can speak Chinese, English or Japanese. The language applies to the engine's part of the prompt, the web UI, the Telegram commands and the built-in intents, and it is the default reply language.
 - `GET /v1/character`: name, greeting, art and messages of the character. The web UI takes them from there and waits for the server if it is still starting.
 - `nenebot characters` lists the characters and checks their files. `nenebot evaluate` tests a character with its own messages against its samples and, with `--live`, against the LLM.
+- `nenebot extract-samples` turns transcripts (`Name: what they say`) and translated KiriKiri scripts into samples for any character.
 - `nenebot dev` and `nenebot serve --reload` also restart when a character changes.
 - The embedding model follows the character's language: `BAAI/bge-small-zh-v1.5` for Chinese, as before, and `paraphrase-multilingual-MiniLM-L12-v2` for English and Japanese. `EMBEDDING_MODEL_NAME` overrides it.
 - `/health` reports the character.
@@ -35,7 +36,8 @@ Characters are swappable. Everything that makes a character lives in one directo
 ### Removed (breaking)
 
 - The settings `DATA_PATH`, `VECTOR_INDEX_PATH`, `KNOWLEDGE_META_PATH` and `VECTOR_DIM`. `CHARACTER`, `CHARACTERS_DIR` and `VECTOR_STORE_DIR` take their place.
-- `scripts/evaluate_nene_quality.py` and `nenebot.evaluation.*`, replaced by `nenebot evaluate`, and `--no-rebuild` of `scripts/promote_dataset.py`: the server notices new samples by itself.
+- `scripts/evaluate_nene_quality.py` and `nenebot.evaluation.*`, replaced by `nenebot evaluate`.
+- `extract_nene_ks.py`, `build_nene_corpus.py` and `promote_dataset.py` in `scripts/`, replaced by `nenebot extract-samples`. It adds to the character's samples directly and never changes existing ones. Lines of some minor characters are no longer mistaken for Nene's.
 - `data/README.md`; its contents moved to `docs/characters.md`.
 
 ### Upgrading from v0.8

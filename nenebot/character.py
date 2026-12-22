@@ -112,6 +112,10 @@ class Character(CharacterFile):
     def assets_dir(self) -> Path:
         return self.directory / "assets"
 
+    def excludes(self, user: str, reply: str) -> bool:
+        """Return whether `exclude_samples` rules out this sample."""
+        return any(pattern.search(f"{user}\n{reply}") for pattern in self.exclude_samples)
+
     def image(self, name: Literal["sprite", "background"]) -> Path | None:
         """Return the pack's `assets/<name>.*` image, if it has one."""
         candidates = (self.assets_dir / f"{name}{suffix}" for suffix in _IMAGE_SUFFIXES)
@@ -146,7 +150,7 @@ def load_character(character_id: str | None = None) -> Character:
 def read_yaml(path: Path, schema: type[T]) -> T:
     """Read a YAML file of a pack. `CharacterError` says what is wrong with it."""
     try:
-        return TypeAdapter(schema).validate_python(yaml.safe_load(_read_text(path)))
+        return TypeAdapter(schema).validate_python(yaml.safe_load(read_text(path)))
     except yaml.YAMLError as exc:
         raise CharacterError(f"{path} is not valid YAML: {exc}") from exc
     except ValidationError as exc:
@@ -164,11 +168,12 @@ def _read_persona(path: Path) -> str:
     """Return the notes without HTML comments and the gaps these leave."""
     if not path.is_file():
         return ""
-    text = _HTML_COMMENT_RE.sub("", _read_text(path))
+    text = _HTML_COMMENT_RE.sub("", read_text(path))
     return re.sub(r"\n\s*\n", "\n\n", text).strip()
 
 
-def _read_text(path: Path) -> str:
+def read_text(path: Path) -> str:
+    """Read a UTF-8 file. `CharacterError` says so if it is not one."""
     try:
         return path.read_text(encoding="utf-8-sig")  # -sig: Windows editors may add a BOM
     except UnicodeDecodeError as exc:
