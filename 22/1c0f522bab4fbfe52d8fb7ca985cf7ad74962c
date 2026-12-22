@@ -1,0 +1,21 @@
+frontend/src/App.vue
+  s_eb9327fbcb3914::t_d97a2ffbd59f0c 74,80
+CHANGELOG.md
+  s_eb9327fbcb3914::t_81460d2dc80c98 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "221c0f522bab4fbfe52d8fb7ca985cf7ad74962c",
+  "prompts": {},
+  "sessions": {
+    "s_eb9327fbcb3914": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fafb864-bdc0-469b-a8e3-cf7a5b5fc85f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Schrieffer <xjack875@gmail.com>"
+    }
+  }
+}
