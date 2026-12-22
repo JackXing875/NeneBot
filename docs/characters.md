@@ -2,7 +2,7 @@
 
 [中文](characters_ch.md)
 
-A character is a directory in `characters/`. It holds everything that makes the character, so adding or switching one takes no code:
+A character is a directory in `characters/`. It holds everything that makes the character, so adding or switching one takes no code. This page describes the format; the [tutorial](tutorial.md) shows how to write a good character, step by step.
 
 ```text
 characters/<id>/

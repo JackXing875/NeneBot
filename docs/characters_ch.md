@@ -2,7 +2,7 @@
 
 [English](characters.md)
 
-一个角色就是 `characters/` 下的一个目录，角色的所有内容都在里面。新增或更换角色不需要改代码：
+一个角色就是 `characters/` 下的一个目录，角色的所有内容都在里面，新增或更换角色不需要改代码。这里说明文件格式；怎样一步步写出一个好角色，见[教程](tutorial_ch.md)。
 
 ```text
 characters/<id>/

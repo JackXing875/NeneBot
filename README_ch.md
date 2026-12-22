@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square" alt="License"></a>
 </p>
 
-[**English**](README.md) · [快速开始](#快速开始) · [HTTP API](#http-api) · [角色包](docs/characters_ch.md) · [路线图](docs/ROADMAP.md)
+[**English**](README.md) · [快速开始](#快速开始) · [HTTP API](#http-api) · [制作角色](docs/tutorial_ch.md) · [角色包](docs/characters_ch.md) · [路线图](docs/ROADMAP.md)
 
 </div>
 
@@ -32,10 +32,14 @@ NeneBot 让模型用角色本人的口吻说话。一个角色就是一个目录
 
 它运行在你自己的电脑或服务器上，LLM 可以自由选择。
 
-参考角色是《魔女的夜宴》中的绫地宁宁。想[换成自己的角色](#角色)，只需写一个简短的 YAML 文件，不用改代码。
+参考角色是《魔女的夜宴》中的绫地宁宁。想[换成自己的角色](#角色)，只需写一个简短的 YAML 文件，不用改代码。下面这位就是[教程](docs/tutorial_ch.md)从零做出来的：
+
+<p align="center">
+  <img src="assets/guyu_ch.gif" width="640" alt="在网页上和气象站的夜班观测员谷雨聊天">
+</p>
 
 > [!NOTE]
-> 本仓库不包含游戏的剧本、台词、立绘或背景。开箱即用时，宁宁只根据设定卡回复。如何加入你有权使用的台词样本和美术素材，见[角色包说明](docs/characters_ch.md#参考角色宁宁)。
+> 本仓库不包含游戏的剧本、台词、立绘或背景。开箱即用时，宁宁只根据设定卡回复。如何加入你有权使用的台词样本和美术素材，见[角色包说明](docs/characters_ch.md#参考角色宁宁)。想直接体验完整的角色，可以设置 `CHARACTER=guyu`：谷雨是原创角色，自带台词样本和图片。
 
 ## 功能
 
@@ -202,12 +206,15 @@ card: |
   回复控制在一到三句话。
 ```
 
-在 `.env` 中设置 `CHARACTER=momo`，运行 `nenebot dev`，提示词、网页和 Telegram 机器人就都换成了桃桃。台词样本、补充人设、图片和测试消息都是可选的。各部分的写法，以及如何从你自己的游戏为宁宁生成样本，见[角色包说明](docs/characters_ch.md)。
+在 `.env` 中设置 `CHARACTER=momo`，运行 `nenebot dev`，提示词、网页和 Telegram 机器人就都换成了桃桃。台词样本、补充人设、图片和测试消息都是可选的。
+
+- [从零制作一个角色](docs/tutorial_ch.md)：从空文件开始，一步步加上设定、样本、测试和图片，写出一个值得聊天的角色。成品就是 [`characters/guyu`](characters/guyu)。
+- [角色包说明](docs/characters_ch.md)：每个文件、每个字段的含义，以及如何从你自己的游戏为宁宁生成样本。
 
 ## 项目结构
 
 ```text
-characters/             每个角色一个目录，宁宁是参考角色
+characters/             每个角色一个目录：参考角色宁宁、原创示例谷雨
 nenebot/
   main.py               FastAPI 应用：聊天 API、/health、Telegram webhook、网页界面
   cli.py                nenebot 命令
@@ -222,7 +229,7 @@ nenebot/
   adapters/telegram.py  Telegram 机器人
 frontend/               Vue 3 网页界面
 deploy/                 Dockerfile 与 Docker Compose
-docs/                   角色包说明与路线图
+docs/                   教程、角色包说明与路线图
 scripts/                安装/启动脚本与数据工具
 tests/
 ```
@@ -266,6 +273,6 @@ CI 会在 Python 3.11 和 3.12 上运行这些检查，构建前端，在全新�
 
 ## 协议
 
-代码采用 [GNU GPL v3.0](LICENSE) 许可。
+代码、文档和示例角色谷雨采用 [GNU GPL v3.0](LICENSE) 许可。
 
 本项目是非商业的同人项目，仅供学习与研究。《魔女的夜宴》（サノバウィッチ）及其角色、美术与剧本的版权归 Yuzusoft 所有。本仓库不包含游戏的剧本、台词、立绘或背景；你自行加入的素材不在代码许可范围内。

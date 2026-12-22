@@ -10,6 +10,7 @@ from nenebot.evaluation import load_cases
 from nenebot.locales import LOCALES
 from nenebot.services.intents import IntentMatcher
 from nenebot.services.prompt import build_system_prompt
+from nenebot.services.sample_index import load_samples
 
 
 def write_yaml(text: str) -> Path:
@@ -106,6 +107,14 @@ def test_packs_in_the_repository_are_valid(character_id) -> None:
         assert load_cases(character)
     for name, intent in character.intents.items():
         assert name in matcher.find(intent.keywords[0])
+
+
+def test_the_example_character_is_complete() -> None:
+    guyu = load_character("guyu")
+
+    assert load_samples(guyu)
+    assert load_cases(guyu)
+    assert guyu.image("sprite") and guyu.image("background")
 
 
 @pytest.mark.parametrize(

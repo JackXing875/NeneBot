@@ -7,6 +7,7 @@ Thanks for helping! Bug reports, fixes, documentation and features from the [roa
 ## Ground rules
 
 - **No game content.** Do not add text, audio or art from *Sanoba Witch* or any other work you do not own, including in tests and screenshots. Keep your own dialogue samples and art local; the [character guide](docs/characters.md) explains where they go.
+- **Characters** in this repository are examples, so there are only a few. To propose one, open an issue first; its text and art must be original work that you can license under the GPL.
 - **No secrets.** Never commit `.env`, API keys or tokens. Tests must not call real LLM providers or need network access.
 - Be kind and constructive: this project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security problems privately, as described in [SECURITY.md](SECURITY.md), not in public issues.

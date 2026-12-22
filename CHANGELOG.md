@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Characters are swappable. Everything that makes a character lives in one directory, `characters/<id>/`, and `CHARACTER=<id>` selects it. `docs/characters.md` describes the format.
+Characters are swappable. Everything that makes a character lives in one directory, `characters/<id>/`, and `CHARACTER=<id>` selects it. `docs/tutorial.md` shows how to make one, and `docs/characters.md` describes the format.
 
 ### Added
 
@@ -13,6 +13,8 @@ Characters are swappable. Everything that makes a character lives in one directo
 - `nenebot dev` and `nenebot serve --reload` also restart when a character changes.
 - The embedding model follows the character's language: `BAAI/bge-small-zh-v1.5` for Chinese, as before, and `paraphrase-multilingual-MiniLM-L12-v2` for English and Japanese. `EMBEDDING_MODEL_NAME` overrides it.
 - `/health` reports the character.
+
+- Guyu (谷雨), an original example character in Chinese with samples, art and test messages: `CHARACTER=guyu`. `docs/tutorial.md` builds her from scratch.
 
 ### Fixed
 
