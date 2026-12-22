@@ -71,6 +71,26 @@ The server indexes the samples when it starts and again whenever they change. Th
 
 `exclude_samples` leaves out samples without editing the file, which helps with dialogue extracted from elsewhere. Each regular expression is searched in the user's message and the reply, joined by a line break. For example, `(?m)^…+$` excludes samples in which either one is nothing but `…`.
 
+### From a script or transcript
+
+`nenebot extract-samples` turns text files into samples for the current character. Every line of the character becomes a sample: the reply to the last line that someone else said before it.
+
+```text
+Customer: I had a long day.
+Momo: Then sit down! The cinnamon rolls are still warm.
+```
+
+```bash
+nenebot extract-samples --dry-run transcript.txt   # show the first results, write nothing
+nenebot extract-samples transcript.txt             # add them to samples.jsonl
+```
+
+- The files must be saved as UTF-8, with `Name: what they say` on each line. Lines without a name, such as narration, are skipped. Convert other formats to this one first. Given a folder, the command reads the `*.txt` files in it.
+- The character's lines are found by `name` or `short_name`. If the files use another name, add `--speaker NAME`.
+- Samples that are already there or match `exclude_samples` are left out. Existing ones are never changed, so you can add more files later.
+
+Read the result before you use it, and delete replies that say nothing about the character.
+
 ## Intents
 
 The most similar line is not always the one with the right mood. Intents are moods and topics, recognized by keywords, that move fitting samples up:
@@ -114,16 +134,22 @@ Name the images `assets/sprite.*` and `assets/background.*` (`png`, `webp`, `jpg
 
 ### Samples from your copy of the game
 
-The dataset scripts turn the game's scenario scripts into samples. They expect UTF-8 text files in `data/raw/jp_routes/*.ks.txt`, each Japanese line followed by its Chinese translation on a line that starts with `;`:
+`nenebot extract-samples` also reads KiriKiri scripts with a line-by-line translation (`*.ks.txt`, UTF-8). The speaker's name is on its own line before the dialogue, and each translation follows after a `;`:
 
 ```text
+[0x00000000]寧々
+;[0x00000000]宁宁
 [0x00000001]「……」
 ;[0x00000001]「……」
 ```
 
-1. `python scripts/extract_nene_ks.py` pairs each line Nene speaks with the line before it. It writes `data/raw/nene_ks_safe.jsonl`, the pairs to review by hand in `nene_ks_review.jsonl`, and a summary in `nene_ks_report.json`.
-2. `python scripts/build_nene_corpus.py` filters and deduplicates the pairs, together with Nene's current samples if there are any, into `data/processed/nene_merged_train.jsonl`.
-3. Review that file, then run `python scripts/promote_dataset.py`. It backs up the current samples in `data/backups/` and installs the file as `characters/nene/samples.jsonl`.
+Put the files of the common route and of Nene's own route in a folder, and run:
+
+```bash
+nenebot extract-samples --speaker 寧々 --speaker 宁宁 path/to/folder
+```
+
+Samples come from the translation; a character whose `language` is `ja` gets the original lines. The game is for adults. The patterns in Nene's `character.yaml` leave out explicit lines, but check the result yourself.
 
 ## Sharing and deployment
 

@@ -120,7 +120,7 @@ Sessions are stored in Redis; the index and the model cache live in named volume
 
 ### Railway
 
-Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plus the matching API key. `railway.toml` builds the UI, starts the server and uses `/health` as the health check. Set `API_AUTH_TOKENS` before sharing the URL. A deployment from the public repository has no dialogue samples; see [Sharing and deployment](docs/characters.md#sharing-and-deployment).
+Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plus the matching API key. `railway.toml` builds the UI, starts the server and uses `/health` as the health check. Set `API_AUTH_TOKENS` before sharing the URL. A deployment from the public repository has no dialogue samples for Nene; see [Sharing and deployment](docs/characters.md#sharing-and-deployment).
 
 ### Telegram
 
@@ -135,12 +135,13 @@ Commands: `/start`, `/help`, `/reset` (forget this chat), `/model`. For webhook 
 ## Command line
 
 ```text
-nenebot serve        API server (also serves frontend/dist if built); --reload for development
-nenebot dev          API server + Vite dev server (starts Ollama if needed)
-nenebot telegram     Telegram bot, long polling
-nenebot characters   List the characters and check their files
-nenebot evaluate     Test the character with its evals.yaml; --live also asks the LLM
-nenebot build-index  Rebuild the character's vector index
+nenebot serve            API server (also serves frontend/dist if built); --reload for development
+nenebot dev              API server + Vite dev server (starts Ollama if needed)
+nenebot telegram         Telegram bot, long polling
+nenebot characters       List the characters and check their files
+nenebot evaluate         Test the character with its evals.yaml; --live also asks the LLM
+nenebot extract-samples  Turn scripts or transcripts into samples for the character
+nenebot build-index      Rebuild the character's vector index
 ```
 
 Run them in the activated virtualenv, or prefix them with `uv run`. `python -m nenebot` works the same way.
@@ -204,7 +205,7 @@ card: |
 Set `CHARACTER=momo` in `.env` and run `nenebot dev`: the prompt, the web UI and the Telegram bot now use Momo. Dialogue samples, background notes, art and tests are optional.
 
 - The [tutorial](docs/tutorial.md) shows how to write a character worth talking to, from an empty file to samples, tests and art. Its result is included as [`characters/guyu`](characters/guyu).
-- The [character guide](docs/characters.md) describes every file and field, and how to build samples for Nene from your own copy of the game.
+- The [character guide](docs/characters.md) describes every file and field, and how to turn scripts and transcripts into samples.
 
 ## Project layout
 
@@ -216,6 +217,7 @@ nenebot/
   character.py          loads and checks a character
   locales.py            the engine's own texts in Chinese, English and Japanese
   evaluation.py         checks behind `nenebot evaluate`
+  extraction.py         reads scripts and transcripts for `nenebot extract-samples`
   runtime.py            builds the shared services
   api/                  routes and request/response models
   core/                 settings, logging, errors, auth, HTTP middleware
@@ -225,7 +227,7 @@ nenebot/
 frontend/               Vue 3 web UI
 deploy/                 Dockerfile and Docker Compose
 docs/                   tutorial, character guide and roadmap
-scripts/                setup/run helpers and dataset tools
+scripts/                setup/run helpers and the smoke test
 tests/
 ```
 

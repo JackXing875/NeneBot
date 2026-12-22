@@ -30,7 +30,7 @@ def load_samples(character: Character) -> list[tuple[str, str]]:
             if not line.strip():
                 continue
             user, reply = _parse_sample(line, f"{path}, line {number}")
-            if any(pattern.search(f"{user}\n{reply}") for pattern in character.exclude_samples):
+            if character.excludes(user, reply):
                 excluded += 1
             else:
                 pairs.append((user, reply))

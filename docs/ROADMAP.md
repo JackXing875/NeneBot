@@ -131,7 +131,7 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 - [x] 评测面向任意角色：测试消息写在角色包的 `evals.yaml` 里，用 `nenebot evaluate` 运行。
 - [x] 内置原创示例角色谷雨（`characters/guyu`），并写了[从零制作一个角色](tutorial_ch.md)教程。
 - [x] README 加上演示动图（使用谷雨）。
-- [ ] 语料工具（extract / build / promote）改为面向任意角色包，目前都写死了宁宁。
+- [x] 语料工具（extract / build / promote）合并成一个命令 `nenebot extract-samples`，适用于任意角色。
 
 ### 阶段 3：对话质量（持续进行）
 

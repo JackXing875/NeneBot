@@ -126,7 +126,7 @@ docker compose -f deploy/docker_compose.yml up --build    # http://localhost:800
 
 ### Railway
 
-Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和对应的 API Key。`railway.toml` 会构建界面、启动服务，并用 `/health` 做健康检查。分享链接之前请先设置 `API_AUTH_TOKENS`。从公开仓库部署时不含台词样本，详见[分享与部署](docs/characters_ch.md#分享与部署)。
+Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和对应的 API Key。`railway.toml` 会构建界面、启动服务，并用 `/health` 做健康检查。分享链接之前请先设置 `API_AUTH_TOKENS`。从公开仓库部署时，宁宁没有台词样本，详见[分享与部署](docs/characters_ch.md#分享与部署)。
 
 ### Telegram
 
@@ -141,12 +141,13 @@ nenebot telegram
 ## 命令行
 
 ```text
-nenebot serve        启动 API（若已构建 frontend/dist 也会托管界面）；开发时可加 --reload
-nenebot dev          同时启动 API 和 Vite 开发服务器（需要时自动启动 Ollama）
-nenebot telegram     以长轮询方式运行 Telegram 机器人
-nenebot characters   列出所有角色，并检查它们的文件
-nenebot evaluate     用 evals.yaml 测试当前角色；加 --live 会同时测试 LLM 的回复
-nenebot build-index  重新构建当前角色的向量索引
+nenebot serve            启动 API（若已构建 frontend/dist 也会托管界面）；开发时可加 --reload
+nenebot dev              同时启动 API 和 Vite 开发服务器（需要时自动启动 Ollama）
+nenebot telegram         以长轮询方式运行 Telegram 机器人
+nenebot characters       列出所有角色，并检查它们的文件
+nenebot evaluate         用 evals.yaml 测试当前角色；加 --live 会同时测试 LLM 的回复
+nenebot extract-samples  把剧本或聊天记录变成当前角色的样本
+nenebot build-index      重新构建当前角色的向量索引
 ```
 
 请在激活的虚拟环境中运行，或在命令前加 `uv run`。`python -m nenebot` 与 `nenebot` 等价。
@@ -209,7 +210,7 @@ card: |
 在 `.env` 中设置 `CHARACTER=momo`，运行 `nenebot dev`，提示词、网页和 Telegram 机器人就都换成了桃桃。台词样本、补充人设、图片和测试消息都是可选的。
 
 - [从零制作一个角色](docs/tutorial_ch.md)：从空文件开始，一步步加上设定、样本、测试和图片，写出一个值得聊天的角色。成品就是 [`characters/guyu`](characters/guyu)。
-- [角色包说明](docs/characters_ch.md)：每个文件、每个字段的含义，以及如何从你自己的游戏为宁宁生成样本。
+- [角色包说明](docs/characters_ch.md)：每个文件、每个字段的含义，以及如何把剧本和聊天记录变成样本。
 
 ## 项目结构
 
@@ -221,6 +222,7 @@ nenebot/
   character.py          读取并检查角色
   locales.py            引擎自己的中、英、日文案
   evaluation.py         nenebot evaluate 的检查
+  extraction.py         为 nenebot extract-samples 读取剧本和聊天记录
   runtime.py            构建共享服务
   api/                  路由与请求/响应模型
   core/                 配置、日志、错误、鉴权、HTTP 中间件
@@ -230,7 +232,7 @@ nenebot/
 frontend/               Vue 3 网页界面
 deploy/                 Dockerfile 与 Docker Compose
 docs/                   教程、角色包说明与路线图
-scripts/                安装/启动脚本与数据工具
+scripts/                安装/启动脚本与冒烟测试
 tests/
 ```
 

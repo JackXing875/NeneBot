@@ -70,6 +70,26 @@ card: |
 
 `exclude_samples` 可以在不修改文件的情况下排除部分样本，适合处理从别处提取的台词。每个正则表达式都会在「用户的话 + 换行 + 角色的回复」中搜索。例如 `(?m)^…+$` 会排除任意一方只有「…」的样本。
 
+### 从剧本或聊天记录生成
+
+`nenebot extract-samples` 把文本文件变成当前角色的样本。角色说的每一句，都会和此前别人说的最后一句配成一组：
+
+```text
+客人：今天好累
+桃桃：快坐下！肉桂卷还是热的。
+```
+
+```bash
+nenebot extract-samples --dry-run transcript.txt   # 只显示前几条结果，不写入
+nenebot extract-samples transcript.txt             # 添加到 samples.jsonl
+```
+
+- 文件要保存为 UTF-8 编码，每行写成「名字：台词」。没有名字的行（例如旁白）会跳过；其他格式请先转换成这种。参数也可以是目录，此时读取其中的 `*.txt` 文件。
+- 默认按 `name` 或 `short_name` 找角色的台词。文件里用的是别的名字时，加上 `--speaker 名字`。
+- 已有的样本和符合 `exclude_samples` 的样本会跳过。命令不会改动已有的内容，以后可以继续添加别的文件。
+
+使用之前请先读一遍结果，删掉看不出角色特点的回复。
+
 ## 意图
 
 最相似的台词，情绪不一定合适。意图是用关键词识别的情绪或话题，能让合适的样本排到前面：
@@ -113,16 +133,22 @@ intents:
 
 ### 从你自己的游戏中生成样本
 
-数据脚本可以把游戏剧本转换成样本。输入是 `data/raw/jp_routes/*.ks.txt`，要求 UTF-8 编码，每行日文的下一行是以 `;` 开头的中文译文：
+`nenebot extract-samples` 也能读取带逐行翻译的 KiriKiri 剧本（`*.ks.txt`，UTF-8 编码）。说话人的名字单独占一行，写在台词前面；译文在原文下一行，以 `;` 开头：
 
 ```text
+[0x00000000]寧々
+;[0x00000000]宁宁
 [0x00000001]「……」
 ;[0x00000001]「……」
 ```
 
-1. 运行 `python scripts/extract_nene_ks.py`，把宁宁的每句台词与上一句配成一对。可直接使用的写入 `data/raw/nene_ks_safe.jsonl`，需要人工审核的写入 `nene_ks_review.jsonl`，统计写入 `nene_ks_report.json`。
-2. 运行 `python scripts/build_nene_corpus.py`，对台词对过滤、去重，输出到 `data/processed/nene_merged_train.jsonl`。宁宁已有的样本会一并合并。
-3. 审核这个文件后，运行 `python scripts/promote_dataset.py`。它会把现有样本备份到 `data/backups/`，再把文件安装为 `characters/nene/samples.jsonl`。
+把共通线和宁宁线的文件放进一个目录，然后运行：
+
+```bash
+nenebot extract-samples --speaker 寧々 --speaker 宁宁 path/to/folder
+```
+
+样本取自译文；如果角色的 `language` 是 `ja`，则使用日文原文。原作是成人向作品，宁宁的 `character.yaml` 里的规则会排除露骨的台词，但仍请自己检查一遍。
 
 ## 分享与部署
 
