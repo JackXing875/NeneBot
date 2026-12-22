@@ -37,6 +37,16 @@ def test_chat_continues_a_session(make_client, fake_session_store) -> None:
     assert [m["content"] for m in history] == ["你好", "stub-reply", "晚安", "stub-reply"]
 
 
+def test_a_requested_language_is_kept_for_the_session(make_client) -> None:
+    llm = FakeLLMClient()
+    client = make_client(llm=llm)
+    session_id = client.post("/v1/chat", json={"query": "please use English"}).json()["session_id"]
+    for _ in range(2):
+        client.post("/v1/chat", json={"query": "谢谢", "session_id": session_id})
+
+    assert [messages[0]["content"] for messages in llm.calls] == ["stub:en"] * 3
+
+
 def test_health_is_public_and_describes_the_runtime(make_client, monkeypatch) -> None:
     monkeypatch.setattr(settings, "api_auth_tokens", "secret-token")
 
