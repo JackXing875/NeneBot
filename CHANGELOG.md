@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.9.0
 
 Characters are swappable. Everything that makes a character lives in one directory, `characters/<id>/`, and `CHARACTER=<id>` selects it. `docs/tutorial.md` shows how to make one, and `docs/characters.md` describes the format.
 
@@ -41,7 +41,9 @@ Characters are swappable. Everything that makes a character lives in one directo
 
 ### Upgrading from v0.8
 
-Move your own samples and art to Nene's directory:
+After updating, install the dependencies again (`uv sync`, or `pip install -r requirements.txt -e .`). If you use `nenebot serve`, also rebuild the web UI (`cd frontend && npm ci && npm run build`).
+
+Then move your own samples and art to Nene's directory:
 
 ```bash
 mkdir -p characters/nene/assets
@@ -50,7 +52,7 @@ mv frontend/public/nene_sprite.png characters/nene/assets/sprite.png
 mv frontend/public/bg_room.png characters/nene/assets/background.png
 ```
 
-If you changed `_CHARACTER_CARD` or `data/persona/nene.md`, move your changes to `character.yaml` and `persona.md` in `characters/nene/`. The files directly in `vector_store/` are no longer used and can be deleted. Conversations stored in Redis start over.
+If you changed `_CHARACTER_CARD` or `data/persona/nene.md`, move your changes to `character.yaml` and `persona.md` in `characters/nene/`. If you set `EMBEDDING_MODEL_NAME` in `.env`, remove it to get the right model for each character's language. The files directly in `vector_store/` are no longer used and can be deleted. Conversations stored in Redis start over.
 
 ## v0.8.0
 
