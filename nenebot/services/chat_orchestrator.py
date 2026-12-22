@@ -45,7 +45,9 @@ def prepare_chat_turn(
     session_id = sessions.get_or_create(session_id)
     history = sessions.get_history(session_id)
     stored_language = sessions.get_preferred_language(session_id)
-    language = resolve_reply_language(query, stored_preference=stored_language)
+    language = resolve_reply_language(
+        query, default=rag.character.language, stored_preference=stored_language
+    )
     if language.persist_language:
         sessions.set_preferred_language(session_id, language.persist_language)
 

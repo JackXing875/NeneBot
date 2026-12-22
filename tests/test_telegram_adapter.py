@@ -8,8 +8,10 @@ from nenebot.adapters.telegram import (
     configure_telegram_delivery,
     validate_telegram_webhook_secret,
 )
+from nenebot.character import Character
 from nenebot.runtime import RuntimeServices
 from nenebot.services.session_store import InMemorySessionStore
+from tests.fakes import FakeLLMClient, FakeRAGPipeline
 
 
 class FakeTelegramAPI:
@@ -39,24 +41,10 @@ class FakeTelegramAPI:
         self.delete_webhook_calls += 1
 
 
-class DummyVectorStore:
-    pass
-
-
-class DummyRAGPipeline:
-    pass
-
-
-class DummyLLMClient:
-    provider_name = "fake"
-    model_name = "fake-model"
-
-
-def build_services() -> RuntimeServices:
+def build_services(character: Character) -> RuntimeServices:
     return RuntimeServices(
-        vector_store=DummyVectorStore(),  # type: ignore[arg-type]
-        rag_pipeline=DummyRAGPipeline(),  # type: ignore[arg-type]
-        llm_client=DummyLLMClient(),  # type: ignore[arg-type]
+        rag_pipeline=FakeRAGPipeline(character),  # type: ignore[arg-type]
+        llm_client=FakeLLMClient(),
         session_store=InMemorySessionStore(),
     )
 
@@ -93,9 +81,9 @@ def test_extract_message_ignores_non_text_updates() -> None:
     assert TelegramBotRunner._extract_message(update) is None
 
 
-def test_reset_command_clears_session_and_replies() -> None:
+def test_reset_command_clears_session_and_replies(make_character) -> None:
     api = FakeTelegramAPI()
-    services = build_services()
+    services = build_services(make_character())
     services.session_store.add_turn("telegram:123456", "u", "a")
     runner = TelegramBotRunner(api=api, services=services)
 
@@ -116,12 +104,20 @@ def test_reset_command_clears_session_and_replies() -> None:
     assert api.sent_messages[0]["reply_to_message_id"] == 99
 
 
-def test_builtin_commands_reply_without_llm_call() -> None:
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("zh", ["你来啦？\n\n直接和我聊天", "使用说明", "当前模型：fake-model", "暂时不支持"]),
+        ("en", ["你来啦？\n\nJust send me", "How to use", "Model: fake-model", "I don't know"]),
+        ("ja", ["你来啦？\n\nそのまま", "使い方", "モデル：fake-model", "対応していません"]),
+    ],
+)
+def test_builtin_commands_reply_without_llm_call(make_character, language, expected) -> None:
     api = FakeTelegramAPI()
-    services = build_services()
+    services = build_services(make_character(language=language))
     runner = TelegramBotRunner(api=api, services=services)
 
-    for command in ("/start", "/help", "/model"):
+    for command in ("/start", "/help", "/model", "/dance"):
         update = {
             "update_id": 1,
             "message": {
@@ -133,9 +129,9 @@ def test_builtin_commands_reply_without_llm_call() -> None:
         handled = asyncio.run(runner.handle_update(update))
         assert handled is True
 
-    assert "可用命令" in str(api.sent_messages[0]["text"])
-    assert "使用说明" in str(api.sent_messages[1]["text"])
-    assert "当前模型后端" in str(api.sent_messages[2]["text"])
+    for sent, text in zip(api.sent_messages, expected, strict=True):
+        assert text in str(sent["text"])
+    assert services.llm_client.calls == []  # type: ignore[attr-defined]
 
 
 def test_validate_telegram_webhook_secret_allows_matching_secret(monkeypatch) -> None:

@@ -1,4 +1,4 @@
-"""Redis-backed session storage for production use."""
+"""Redis-backed session storage: conversations survive restarts."""
 
 from __future__ import annotations
 
@@ -11,26 +11,28 @@ from nenebot.services.session_store import ChatMessage
 
 
 class RedisSessionStore:
-    """Persist session histories in Redis with optional TTL."""
+    """Persist sessions in Redis with optional TTL.
+
+    Keys contain the character's id: after switching characters, the same session
+    (a Telegram chat, for example) starts a separate conversation.
+    """
 
     backend_name = "redis"
 
     def __init__(
         self,
         redis_url: str,
+        character_id: str,
         max_history: int = 20,
         ttl_seconds: int = 86400,
         client: Redis | None = None,
-        key_prefix: str = "nenebot:session:",
-        language_key_prefix: str = "nenebot:session-lang:",
     ) -> None:
         self.client = (
             client if client is not None else Redis.from_url(redis_url, decode_responses=True)
         )
+        self.character_id = character_id
         self.max_history = max_history
         self.ttl_seconds = ttl_seconds
-        self.key_prefix = key_prefix
-        self.language_key_prefix = language_key_prefix
 
     def get_or_create(self, session_id: str | None) -> str:
         return session_id if session_id else str(uuid.uuid4())
@@ -74,10 +76,10 @@ class RedisSessionStore:
         self.client.delete(self._language_key(session_id))
 
     def _key(self, session_id: str) -> str:
-        return f"{self.key_prefix}{session_id}"
+        return f"nenebot:{self.character_id}:session:{session_id}"
 
     def _language_key(self, session_id: str) -> str:
-        return f"{self.language_key_prefix}{session_id}"
+        return f"nenebot:{self.character_id}:session-lang:{session_id}"
 
     def ping(self) -> bool:
         """Expose backend liveness checks for health reporting."""

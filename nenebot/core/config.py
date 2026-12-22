@@ -46,9 +46,9 @@ class Settings(BaseSettings):
     cors_allow_origins: str = "*"  # comma-separated origins, or "*"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
-    # --- Embedding model ---
-    embedding_model_name: str = "BAAI/bge-small-zh-v1.5"
-    vector_dim: int = 512
+    # --- Character ---
+    character: str = "nene"  # the pack to use: a directory in CHARACTERS_DIR
+    characters_dir: str = str(PROJECT_ROOT / "characters")
 
     # --- LLM provider ---
     llm_provider: LLMProvider = "ollama"
@@ -70,14 +70,13 @@ class Settings(BaseSettings):
     llm_temperature_openai: float = 0.7
     llm_max_tokens_openai: int = 512
 
-    # --- Storage paths ---
-    data_path: str = str(PROJECT_ROOT / "data" / "raw" / "train.jsonl")
-    vector_index_path: str = str(PROJECT_ROOT / "vector_store" / "faiss_index.bin")
-    knowledge_meta_path: str = str(PROJECT_ROOT / "vector_store" / "knowledge_base.json")
-    frontend_dist_dir: str = str(PROJECT_ROOT / "frontend" / "dist")
-
     # --- Retrieval ---
+    embedding_model_name: Optional[str] = None  # default: by the character's language
     match_threshold: float = 0.55  # cosine similarity for a "close" sample (0-1)
+    vector_store_dir: str = str(PROJECT_ROOT / "vector_store")  # one index per character
+
+    # --- Web UI ---
+    frontend_dist_dir: str = str(PROJECT_ROOT / "frontend" / "dist")
 
     # --- Sessions ---
     session_backend: str = "memory"  # memory | redis

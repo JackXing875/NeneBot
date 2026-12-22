@@ -36,6 +36,7 @@ def test_redis_session_store_persists_and_clears() -> None:
     client = fakeredis.FakeRedis(decode_responses=True)
     store = RedisSessionStore(
         redis_url="redis://unused",
+        character_id="momo",
         max_history=4,
         ttl_seconds=60,
         client=client,
@@ -49,7 +50,7 @@ def test_redis_session_store_persists_and_clears() -> None:
         {"role": "assistant", "content": "world"},
     ]
     assert store.get_preferred_language(session_id) == "en"
-    assert client.ttl(f"nenebot:session:{session_id}") > 0
+    assert client.ttl(f"nenebot:momo:session:{session_id}") > 0
 
     store.clear(session_id)
     assert store.get_history(session_id) == []
@@ -79,9 +80,20 @@ def test_in_memory_session_store_reads_do_not_create_sessions() -> None:
     assert store.ping() is True
 
 
+def test_redis_sessions_belong_to_one_character() -> None:
+    client = fakeredis.FakeRedis(decode_responses=True)
+    momo = RedisSessionStore("redis://unused", "momo", client=client)
+    sakura = RedisSessionStore("redis://unused", "sakura", client=client)
+
+    momo.add_turn("telegram:1", "hello", "world")
+
+    assert momo.get_history("telegram:1")
+    assert sakura.get_history("telegram:1") == []
+
+
 def test_redis_session_store_ping() -> None:
     store = RedisSessionStore(
-        redis_url="redis://unused", client=fakeredis.FakeRedis(decode_responses=True)
+        "redis://unused", "momo", client=fakeredis.FakeRedis(decode_responses=True)
     )
 
     assert store.ping() is True

@@ -15,6 +15,8 @@ services:
     ports:
       - "8000:8000"
     volumes:
+      # Edit a character and restart the container; no rebuild needed.
+      - ../characters:/app/characters:ro
       - vector_store:/app/vector_store
       - huggingface_cache:/home/appuser/.cache/huggingface
     restart: unless-stopped

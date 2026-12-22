@@ -1,0 +1,62 @@
+# Built-in intents per character language, in the format character packs use
+# (see "Intents" in docs/characters.md). Latin keywords match whole words only.
+
+zh:
+  greeting:
+    keywords: [早上好, 早安, 午安, 晚上好, 晚安, 你好, 再见]
+    reply_keywords: [早上好, 早安, 午安, 晚上好, 晚安, 你好, 再见]
+  gratitude:
+    keywords: [谢谢, 感谢, 多亏]
+    reply_keywords: [不用谢, 不客气, 别客气, 高兴, 我也]
+  apology:
+    keywords: [抱歉, 对不起, 道歉, 原谅]
+    reply_keywords: [没关系, 没事, 不用道歉, 别在意]
+  comfort:
+    keywords: [累, 辛苦, 疲惫, 压力, 烦恼, 难过, 失落, 不安, 低落, 委屈]
+    reply_keywords: [休息, 早点, 别勉强, 慢慢, 没事, 放心, 加油, 我会, 陪, 帮, 听你说, 茶]
+  affection:
+    keywords: [喜欢, 在意, 陪, 约会, 可爱, 想你]
+    reply_keywords: [喜欢, 在意]
+  confession:
+    keywords: [喜欢你, 最喜欢, 爱你, 告白, 恋爱, 交往]
+    on_topic_only: true
+
+en:
+  greeting:
+    keywords: [hi, hello, hey, good morning, good evening, good night, bye]
+    reply_keywords: [hi, hello, hey, morning, evening, good night, bye]
+  gratitude:
+    keywords: [thanks, thank you, grateful, appreciate]
+    reply_keywords: [welcome, no problem, anytime, glad, my pleasure]
+  apology:
+    keywords: [sorry, apologize, apologies, forgive]
+    reply_keywords: [okay, fine, no worries, don't worry, forget it]
+  comfort:
+    keywords: [tired, exhausted, stressed, sad, lonely, upset, worried, anxious, rough day, bad day]
+    reply_keywords: [rest, sleep, break, take it easy, take your time, don't worry, here for you, listen, help, tea]
+  affection:
+    keywords: [like you, like me, miss you, miss me, care about, cute, date]
+    reply_keywords: [like, miss, care]
+  confession:
+    keywords: [love you, love me, in love, go out with me, girlfriend, boyfriend]
+    on_topic_only: true
+
+ja:
+  greeting:
+    keywords: [おはよう, こんにちは, こんばんは, おやすみ, さようなら, またね]
+    reply_keywords: [おはよう, こんにちは, こんばんは, おやすみ, またね]
+  gratitude:
+    keywords: [ありがとう, 感謝, おかげ]
+    reply_keywords: [どういたしまして, こちらこそ, よかった, 嬉しい, 気にしないで]
+  apology:
+    keywords: [ごめん, すみません, 申し訳, 許して]
+    reply_keywords: [大丈夫, 気にしないで, 平気, いいよ, いいんです]
+  comfort:
+    keywords: [疲れ, しんどい, つらい, 辛い, 悲しい, 寂しい, 不安, 悩み, 落ち込, ストレス]
+    reply_keywords: [休, 無理しないで, ゆっくり, 大丈夫, 頑張, お疲れ, そばに, 手伝, お茶, 早めに]
+  affection:
+    keywords: [好き, 気になる, デート, 可愛い, かわいい, 会いたい]
+    reply_keywords: [好き, 気になる, 嬉しい]
+  confession:
+    keywords: [大好き, 愛してる, 告白, 恋人, 付き合って]
+    on_topic_only: true

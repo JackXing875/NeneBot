@@ -85,12 +85,12 @@ cd ..
 
 echo "[OK] Frontend dependencies installed."
 
-if [ -f "${DATA_PATH:-data/raw/train.jsonl}" ]; then
+if [ -f "${CHARACTERS_DIR:-characters}/${CHARACTER:-nene}/samples.jsonl" ]; then
     echo "[INFO] Building the vector index..."
     python -m nenebot build-index
 else
     echo "[INFO] No dialogue samples yet: NeneBot will reply from the character card alone."
-    echo "       See data/README.md to add samples."
+    echo "       See docs/characters.md to add samples."
 fi
 
 echo ""

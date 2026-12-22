@@ -34,7 +34,7 @@ WORKDIR /app
 
 COPY --from=python-deps /opt/venv /opt/venv
 COPY nenebot/ ./nenebot/
-COPY data/ ./data/
+COPY characters/ ./characters/
 COPY --from=frontend /app/frontend/dist ./frontend/dist
 
 # Named volumes mount here. The directories must exist and belong to appuser,

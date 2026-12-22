@@ -19,16 +19,21 @@ htmlcov/
 !.env.example
 config/api_tokens.json
 
-# Generated artifacts (rebuilt by `nenebot build-index`)
+# Generated artifacts (the index is rebuilt when needed)
 /vector_store/
 models/
 .cache/
 .huggingface/
 
-# Character data and art are not redistributed: keep your copies local (see data/README.md)
-/data/raw/
-/data/processed/
-/data/backups/
+# Your own characters stay local. Nene's dialogue samples and art belong to Yuzusoft
+# and are not redistributed (see docs/characters.md).
+/characters/*
+!/characters/nene/
+/characters/nene/samples.jsonl
+/characters/nene/assets/
+# Working files of the dataset scripts
+/data/
+# Where the art was before v0.9
 /frontend/public/nene_sprite.png
 /frontend/public/bg_room.png
 

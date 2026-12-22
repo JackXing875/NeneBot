@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import cast, get_args
 
-SUPPORTED_LANGUAGES = {"zh", "en", "ja"}
+from nenebot.locales import Language
+
+SUPPORTED_LANGUAGES = get_args(Language)
 PUNCTUATION_SPACE_RE = re.compile(r"[\s\.,!?~:;，。！？、：；\-_/\\]+")
 
 ENGLISH_GREETING_RE = re.compile(
@@ -14,7 +17,8 @@ ENGLISH_GREETING_RE = re.compile(
 )
 ENGLISH_TEXT_RE = re.compile(r"[A-Za-z]")
 JAPANESE_SCRIPT_RE = re.compile(r"[\u3040-\u30ff]")
-CHINESE_SWITCH_PATTERNS: dict[str, tuple[str, ...]] = {
+HAN_RE = re.compile(r"[\u4e00-\u9fff]")
+CHINESE_SWITCH_PATTERNS: dict[Language, tuple[str, ...]] = {
     "zh": (
         "请用中文",
         "用中文回复",
@@ -46,7 +50,7 @@ CHINESE_SWITCH_PATTERNS: dict[str, tuple[str, ...]] = {
         "日语吧",
     ),
 }
-ENGLISH_SWITCH_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
+ENGLISH_SWITCH_PATTERNS: dict[Language, tuple[re.Pattern[str], ...]] = {
     "zh": (
         re.compile(r"\b(?:reply|respond|speak|use)\s+in\s+chinese\b", re.IGNORECASE),
         re.compile(r"\buse\s+chinese\b", re.IGNORECASE),
@@ -68,12 +72,12 @@ ENGLISH_SWITCH_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"\bspeak\s+japanese\b", re.IGNORECASE),
     ),
 }
-JAPANESE_SWITCH_PATTERNS: dict[str, tuple[str, ...]] = {
+JAPANESE_SWITCH_PATTERNS: dict[Language, tuple[str, ...]] = {
     "zh": ("中国語で", "中国語", "中文で"),
     "en": ("英語で", "英語"),
     "ja": ("日本語で", "日本語"),
 }
-DIRECT_LANGUAGE_ALIASES = {
+DIRECT_LANGUAGE_ALIASES: dict[Language, set[str]] = {
     "zh": {
         "中文",
         "汉语",
@@ -108,8 +112,8 @@ DIRECT_LANGUAGE_ALIASES = {
 class LanguageDecision:
     """Reply-language choice for one chat turn."""
 
-    response_language: str
-    persist_language: str | None = None
+    response_language: Language
+    persist_language: Language | None = None
 
 
 def normalize_switch_text(query: str) -> str:
@@ -118,7 +122,7 @@ def normalize_switch_text(query: str) -> str:
     return PUNCTUATION_SPACE_RE.sub("", normalized)
 
 
-def detect_explicit_language_switch(query: str) -> str | None:
+def detect_explicit_language_switch(query: str) -> Language | None:
     """Return an explicitly requested language switch from the user query."""
     normalized = query.strip()
     if not normalized:
@@ -163,18 +167,20 @@ def looks_like_substantive_english(query: str) -> bool:
 def resolve_reply_language(
     query: str,
     *,
+    default: Language = "zh",
     stored_preference: str | None = None,
 ) -> LanguageDecision:
-    """Resolve the reply language for the current turn."""
+    """Resolve the reply language for the current turn.
+
+    An explicit request wins and is remembered; otherwise the reply follows the
+    language of the message, or `default` (the character's) when that is unclear.
+    """
     explicit = detect_explicit_language_switch(query)
-    if explicit in SUPPORTED_LANGUAGES:
+    if explicit is not None:
         return LanguageDecision(response_language=explicit, persist_language=explicit)
 
     if stored_preference in SUPPORTED_LANGUAGES:
-        return LanguageDecision(response_language=stored_preference)
-
-    if is_simple_english_greeting(query):
-        return LanguageDecision(response_language="zh")
+        return LanguageDecision(response_language=cast(Language, stored_preference))
 
     if JAPANESE_SCRIPT_RE.search(query):
         return LanguageDecision(response_language="ja")
@@ -182,4 +188,8 @@ def resolve_reply_language(
     if looks_like_substantive_english(query):
         return LanguageDecision(response_language="en")
 
-    return LanguageDecision(response_language="zh")
+    # Without kana, a few Han characters can still be Japanese ("大丈夫", "了解").
+    if len(HAN_RE.findall(query)) >= (5 if default == "ja" else 1):
+        return LanguageDecision(response_language="zh")
+
+    return LanguageDecision(response_language=default)

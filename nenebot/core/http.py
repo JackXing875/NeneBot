@@ -101,7 +101,8 @@ def install_http_layer(app: FastAPI) -> None:
         started = time.perf_counter()
         client_ip = request.client.host if request.client else "unknown"
         try:
-            wait = limiter.retry_after(client_ip) if request.url.path.startswith("/v1/") else None
+            is_chat = request.url.path.startswith("/v1/chat")
+            wait = limiter.retry_after(client_ip) if is_chat else None
             if wait is not None:
                 response: Response = error_response(
                     "rate_limited",

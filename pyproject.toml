@@ -25,6 +25,7 @@ dependencies = [
     "uvicorn[standard]>=0.29",
     "pydantic>=2.6",
     "pydantic-settings>=2.2",
+    "pyyaml>=6.0",
     "httpx>=0.27",
     "anthropic>=0.40",
     "openai>=1.50",
@@ -49,6 +50,7 @@ dev = [
     "fakeredis>=2.31",
     "ruff==0.15.4",
     "mypy>=1.15",
+    "types-pyyaml>=6.0",
 ]
 
 [tool.setuptools.dynamic]
@@ -56,6 +58,9 @@ version = { attr = "nenebot.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["nenebot*"]
+
+[tool.setuptools.package-data]
+"nenebot.services" = ["intents.yaml"]
 
 # CPU-only PyTorch on Linux and Windows: the small embedding model does not
 # need a GPU, and the default Linux wheels pull several GB of CUDA libraries.

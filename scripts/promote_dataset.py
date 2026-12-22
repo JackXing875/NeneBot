@@ -1,12 +1,9 @@
-"""Promote a reviewed dataset into the live training path with backup and rebuild.
-
-Typical usage:
+"""Install a reviewed dataset as Nene's dialogue samples, after backing up the old ones.
 
     python scripts/promote_dataset.py
 
-This promotes `data/processed/nene_merged_train.jsonl` to `data/raw/train.jsonl`,
-creates a timestamped backup of the previous live dataset, and rebuilds the FAISS
-index unless `--no-rebuild` is passed.
+This copies `data/processed/nene_merged_train.jsonl` to `characters/nene/samples.jsonl`.
+The server rebuilds its index by itself when the samples have changed.
 """
 
 from __future__ import annotations
@@ -14,17 +11,14 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
 DEFAULT_SOURCE_PATH = PROJECT_ROOT / "data" / "processed" / "nene_merged_train.jsonl"
-DEFAULT_DEST_PATH = PROJECT_ROOT / "data" / "raw" / "train.jsonl"
+DEFAULT_DEST_PATH = PROJECT_ROOT / "characters" / "nene" / "samples.jsonl"
 DEFAULT_BACKUP_DIR = PROJECT_ROOT / "data" / "backups" / "datasets"
 
 
@@ -102,7 +96,6 @@ def promote_dataset(
     backup_dir: Path,
     *,
     dry_run: bool = False,
-    rebuild: bool = True,
 ) -> dict[str, Any]:
     source_summary = validate_dataset_file(source)
     destination_summary = (
@@ -116,8 +109,6 @@ def promote_dataset(
         "source": source_summary,
         "destination_before": destination_summary,
         "backup_path": None,
-        "destination_after": source_summary if dry_run else None,
-        "rebuild_triggered": False,
     }
 
     if dry_run:
@@ -127,25 +118,12 @@ def promote_dataset(
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, destination)
     result["backup_path"] = str(backup_path) if backup_path else None
-    try:
-        result["destination_after"] = validate_dataset_file(destination)
-
-        if rebuild:
-            from nenebot.services.knowledge import build_index
-
-            build_index()
-            result["rebuild_triggered"] = True
-    except Exception:
-        if backup_path is not None and backup_path.exists():
-            shutil.copy2(backup_path, destination)
-        raise
-
     return result
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Promote a reviewed JSONL dataset into the live train.jsonl path."
+        description="Install a reviewed JSONL dataset as Nene's dialogue samples."
     )
     parser.add_argument(
         "--source",
@@ -155,7 +133,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--destination",
         default=str(DEFAULT_DEST_PATH),
-        help="Live dataset path used by the application.",
+        help="Samples file of the character.",
     )
     parser.add_argument(
         "--backup-dir",
@@ -165,12 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Validate and summarize only; do not write or rebuild.",
-    )
-    parser.add_argument(
-        "--no-rebuild",
-        action="store_true",
-        help="Skip vector-store rebuild after promotion.",
+        help="Validate and summarize only; do not write.",
     )
     return parser
 
@@ -182,7 +155,6 @@ def main() -> None:
         destination=Path(args.destination),
         backup_dir=Path(args.backup_dir),
         dry_run=bool(args.dry_run),
-        rebuild=not bool(args.no_rebuild),
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

@@ -47,6 +47,52 @@ def test_a_requested_language_is_kept_for_the_session(make_client) -> None:
     assert [messages[0]["content"] for messages in llm.calls] == ["stub:en"] * 3
 
 
+def test_replies_default_to_the_characters_language(make_client, make_character) -> None:
+    llm = FakeLLMClient()
+    client = make_client(llm=llm, character=make_character(language="en"))
+
+    client.post("/v1/chat", json={"query": "hello"})
+    client.post("/v1/chat", json={"query": "今天有点累"})
+
+    assert [messages[0]["content"] for messages in llm.calls] == ["stub:en", "stub:zh"]
+
+
+def test_character_is_public_and_has_what_a_client_shows(
+    make_client, make_character, monkeypatch
+) -> None:
+    monkeypatch.setattr(settings, "api_auth_tokens", "secret-token")
+    character = make_character(
+        short_name="小桃",
+        messages={"error": "诶……", "rate_limited": "慢一点啦", "offline": "断线了"},
+        assets=("sprite.png",),
+    )
+    client = make_client(character=character)
+
+    body = client.get("/v1/character").json()
+
+    assert body == {
+        "id": "momo",
+        "name": "桃桃",
+        "short_name": "小桃",
+        "language": "zh",
+        "greeting": "你来啦？",
+        "messages": {"error": "诶……", "rate_limited": "慢一点啦", "offline": "断线了"},
+        "sprite_url": "/v1/character/assets/sprite.png",
+        "background_url": None,
+    }
+    image = client.get(body["sprite_url"])
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert image.text == "contents of sprite.png"
+
+
+def test_only_the_assets_of_a_pack_can_be_downloaded(make_client) -> None:
+    client = make_client()
+
+    for path in ("../character.yaml", "..%2Fcharacter.yaml", "missing.png"):
+        assert client.get(f"/v1/character/assets/{path}").status_code == 404
+
+
 def test_health_is_public_and_describes_the_runtime(make_client, monkeypatch) -> None:
     monkeypatch.setattr(settings, "api_auth_tokens", "secret-token")
 
@@ -56,6 +102,7 @@ def test_health_is_public_and_describes_the_runtime(make_client, monkeypatch) ->
     assert response.json() == {
         "status": "ok",
         "version": __version__,
+        "character": "momo",
         "llm_provider": "fake",
         "llm_model": "fake-model",
         "index_vectors": 0,
@@ -110,7 +157,9 @@ def test_rate_limit_returns_429_with_retry_after(make_client, monkeypatch) -> No
     assert limited.json()["error"]["code"] == "rate_limited"
     assert int(limited.headers["Retry-After"]) >= 1
     assert limited.headers["access-control-allow-origin"] == "*"
-    assert client.get("/health").status_code == 200  # only /v1 is limited
+    # Only chat is limited.
+    assert client.get("/health").status_code == 200
+    assert client.get("/v1/character").status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -153,6 +202,7 @@ def test_stream_reports_llm_failure_then_finishes(make_client, fake_session_stor
 
     events = sse_events(response.text)
     assert [event["type"] for event in events] == ["meta", "chunk", "error", "done"]
+    assert events[2]["message"] == "（桃桃的思绪突然断开了……）"
     assert fake_session_store.get_history(events[0]["session_id"]) == []
 
 

@@ -1,74 +1,84 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-from nenebot.infrastructure.faiss_store import INDEX_VERSION, FaissVectorStore
+from nenebot.infrastructure.faiss_store import FaissVectorStore
 
 
-def unit(dimension: int, position: int) -> list[float]:
+def unit(position: int, dimension: int = 4) -> list[float]:
     vector = [0.0] * dimension
     vector[position] = 1.0
     return vector
 
 
-def make_store(tmp_path: Path, **kwargs: bool) -> FaissVectorStore:
-    return FaissVectorStore(4, str(tmp_path / "index.bin"), str(tmp_path / "meta.json"), **kwargs)
-
-
-def test_search_returns_closest_records_with_cosine_scores(tmp_path: Path) -> None:
-    store = make_store(tmp_path)
+@pytest.fixture
+def store() -> FaissVectorStore:
+    store = FaissVectorStore()
     store.add(
-        [unit(4, 0), unit(4, 1), [1.0, 1.0, 0.0, 0.0]],
+        [unit(0), unit(1), [1.0, 1.0, 0.0, 0.0]],
         [{"query_text": "a"}, {"query_text": "b"}, {"query_text": "ab"}],
     )
+    return store
 
-    results = store.search(unit(4, 0), top_k=2)
+
+def test_search_returns_closest_records_with_cosine_scores(store: FaissVectorStore) -> None:
+    results = store.search(unit(0), top_k=2)
 
     assert [r["query_text"] for r in results] == ["a", "ab"]
     assert results[0]["similarity_score"] == pytest.approx(1.0)
     assert results[1]["similarity_score"] == pytest.approx(0.7071, abs=1e-3)
 
 
-def test_search_on_an_empty_store_returns_nothing(tmp_path: Path) -> None:
-    assert make_store(tmp_path).search(unit(4, 0)) == []
+def test_search_returns_at_most_what_there_is(store: FaissVectorStore) -> None:
+    assert len(store.search(unit(0), top_k=10)) == 3
+    assert FaissVectorStore().search(unit(0)) == []
 
 
-def test_save_and_reload_round_trip(tmp_path: Path) -> None:
-    store = make_store(tmp_path)
-    store.add([unit(4, 2)], [{"query_text": "saved", "bot_response": "ok"}])
-    store.save()
-
-    reloaded = make_store(tmp_path)
-
-    assert reloaded.size == 1
-    assert reloaded.search(unit(4, 2))[0]["bot_response"] == "ok"
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["index.bin", "meta.json"]
-
-
-def test_incompatible_metadata_is_ignored(tmp_path: Path) -> None:
-    store = make_store(tmp_path)
-    store.add([unit(4, 0)], [{"query_text": "a"}])
-    store.save()
-    meta_path = tmp_path / "meta.json"
-
-    meta_path.write_text(json.dumps({"version": "v1", "records": []}), encoding="utf-8")
-    assert make_store(tmp_path).size == 0
-
-    meta_path.write_text(json.dumps({"version": INDEX_VERSION, "records": []}), encoding="utf-8")
-    assert make_store(tmp_path).size == 0  # vector count and records disagree
-
-
-def test_load_existing_false_starts_empty(tmp_path: Path) -> None:
-    store = make_store(tmp_path)
-    store.add([unit(4, 0)], [{"query_text": "a"}])
-    store.save()
-
-    assert make_store(tmp_path, load_existing=False).size == 0
-
-
-def test_add_rejects_mismatched_lengths(tmp_path: Path) -> None:
+def test_add_rejects_mismatched_lengths(store: FaissVectorStore) -> None:
     with pytest.raises(ValueError):
-        make_store(tmp_path).add([unit(4, 0)], [])
+        store.add([unit(0)], [])
+
+
+def test_save_and_load(store: FaissVectorStore, tmp_path: Path) -> None:
+    directory = tmp_path / "new" / "index"
+    store.save(directory, "v1")
+
+    loaded = FaissVectorStore.load(directory, "v1")
+
+    assert loaded is not None and loaded.size == 3
+    assert loaded.search(unit(1), top_k=1)[0]["query_text"] == "b"
+    assert sorted(p.name for p in directory.iterdir()) == ["index.faiss", "records.json"]
+
+
+def test_load_ignores_a_missing_or_different_index(store: FaissVectorStore, tmp_path: Path) -> None:
+    assert FaissVectorStore.load(tmp_path, "v1") is None
+
+    store.save(tmp_path, "v1")
+    assert FaissVectorStore.load(tmp_path, "v2") is None
+
+
+def test_load_ignores_files_that_do_not_belong_together(
+    store: FaissVectorStore, tmp_path: Path
+) -> None:
+    store.save(tmp_path / "a", "v1")
+    store.add([unit(3)], [{"query_text": "d"}])
+    store.save(tmp_path / "b", "v1")
+    (tmp_path / "b" / "index.faiss").replace(tmp_path / "a" / "index.faiss")
+
+    assert FaissVectorStore.load(tmp_path / "a", "v1") is None
+
+
+@pytest.mark.parametrize("damaged", ["index.faiss", "records.json"])
+@pytest.mark.parametrize("contents", ["", "{}", None])
+def test_load_ignores_damaged_files(
+    store: FaissVectorStore, tmp_path: Path, damaged: str, contents: str | None
+) -> None:
+    store.save(tmp_path, "v1")
+    if contents is None:
+        (tmp_path / damaged).unlink()
+    else:
+        (tmp_path / damaged).write_text(contents, encoding="utf-8")
+
+    assert FaissVectorStore.load(tmp_path, "v1") is None
