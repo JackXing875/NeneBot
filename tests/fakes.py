@@ -6,6 +6,8 @@ import asyncio
 from collections.abc import AsyncGenerator
 from typing import Any
 
+from nenebot.character import Character
+from nenebot.infrastructure.faiss_store import FaissVectorStore
 from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages
 
 
@@ -40,30 +42,37 @@ class FakeLLMClient(BaseLLMClient):
 class FakeRAGPipeline:
     """Returns a fixed reference sample instead of searching an index."""
 
+    def __init__(self, character: Character) -> None:
+        self.character = character
+        self.vector_store = FaissVectorStore()
+
+    def retrieve(self, query: str, top_k: int = 3) -> list[dict[str, Any]]:
+        sample = {
+            "query_text": "你喜欢吃什么？",
+            "bot_response": "我喜欢拉面……",
+            "similarity_score": 0.92,
+        }
+        return [sample][:top_k]
+
     def process_query(
         self,
         query: str,
-        top_k: int = 3,
-        history: list[dict[str, str]] | None = None,
-        response_language: str = "zh",
+        top_k: int,
+        history: list[dict[str, str]],
+        response_language: str,
     ) -> tuple[list[dict[str, str]], list[dict[str, Any]]]:
-        messages = [{"role": "system", "content": f"stub:{response_language}"}]
-        messages.extend(history or [])
-        messages.append({"role": "user", "content": query})
-        contexts = [
-            {
-                "query_text": "你喜欢吃什么？",
-                "bot_response": "我喜欢拉面……",
-                "similarity_score": 0.92,
-            }
-        ][:top_k]
-        return messages, contexts
+        messages = [
+            {"role": "system", "content": f"stub:{response_language}"},
+            *history,
+            {"role": "user", "content": query},
+        ]
+        return messages, self.retrieve(query, top_k)
 
 
 class FakeEmbeddingService:
     """Deterministic embeddings: one-hot on a hash of the text."""
 
-    def __init__(self, dimension: int = 512) -> None:
+    def __init__(self, dimension: int = 64) -> None:
         self.dimension = dimension
 
     def encode(self, texts: list[str], batch_size: int = 32) -> list[list[float]]:

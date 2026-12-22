@@ -10,6 +10,7 @@ from typing import Any, cast
 import httpx
 from fastapi import HTTPException
 
+from nenebot.character import load_character
 from nenebot.core.config import settings
 from nenebot.core.logger import setup_logging
 from nenebot.runtime import RuntimeServices, build_runtime_services
@@ -172,24 +173,21 @@ class TelegramBotRunner:
             return None
 
         command = message.text.split()[0].split("@")[0].lower()
+        character = self.services.character
+        locale = character.locale
 
         if command == "/start":
-            return "你好呀，我是宁宁。\n直接和我聊天就可以了。\n可用命令：/help /reset /model"
+            return locale.telegram_start.format(greeting=character.greeting)
         if command == "/help":
-            return (
-                "使用说明：\n"
-                "1. 直接发送文字开始聊天\n"
-                "2. /reset 清空当前会话记忆\n"
-                "3. /model 查看当前模型后端"
-            )
+            return locale.telegram_help
         if command == "/reset":
             self.services.session_store.clear(message.session_id)
-            return "对话记忆已经清空了，我们重新开始吧……"
+            return locale.telegram_reset
         if command == "/model":
             llm = self.services.llm_client
-            return f"当前模型后端：{llm.provider_name}\n当前模型：{llm.model_name}"
+            return locale.telegram_model.format(provider=llm.provider_name, model=llm.model_name)
 
-        return "暂时不支持这个命令，发送 /help 可以查看可用命令。"
+        return locale.telegram_unknown
 
 
 def validate_telegram_webhook_secret(header_secret: str | None) -> None:
@@ -222,7 +220,7 @@ async def main() -> None:
         raise RuntimeError("TELEGRAM_BOT_TOKEN is required to run the Telegram adapter.")
 
     setup_logging(settings.log_level)
-    services = build_runtime_services()
+    services = build_runtime_services(load_character())
     api = TelegramBotAPI(settings.telegram_bot_token)
     await configure_telegram_delivery(api)
     runner = TelegramBotRunner(api=api, services=services)

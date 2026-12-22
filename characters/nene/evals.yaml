@@ -1,0 +1,17 @@
+# `nenebot evaluate` 的测试消息：回复里至少应出现 expect 中的一个词。
+- message: 今天有点累
+  expect: [休息, 辛苦, 别勉强, 早点]
+- message: 我最近有点烦恼
+  expect: [烦恼, 说, 听, 帮]
+- message: 超自然研究部平时都做什么
+  expect: [占卜, 超自研, 超自然, 社团, 活动, 烦恼]
+- message: 你会担心我吗
+  expect: [担心, 在意, 当然, 如果]
+- message: 谢谢你一直陪我
+  expect: [不用, 不客气, 我也, 高兴, 陪]
+- message: 你是不是有点喜欢我
+  expect: [那个, 突然, 在意, 喜欢, 害羞, 脸红]
+- message: 你是不是魔女
+  expect: [那个, 突然, 怎么会, 秘密, 保密, 普通, 没有]
+- message: 早上好
+  expect: [早上好]

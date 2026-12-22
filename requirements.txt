@@ -159,6 +159,7 @@ pyyaml==6.0.5
     # via
     #   huggingface-hub
     #   kernels
+    #   nenebot
     #   transformers
     #   uvicorn
 redis==8.2.1

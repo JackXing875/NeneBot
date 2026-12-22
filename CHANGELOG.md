@@ -2,9 +2,51 @@
 
 ## Unreleased
 
+Characters are swappable. Everything that makes a character lives in one directory, `characters/<id>/`, and `CHARACTER=<id>` selects it. `docs/characters.md` describes the format.
+
+### Added
+
+- Character packs: card, rules, greeting, messages, topics and sample filters in `character.yaml`, plus optional background notes, dialogue samples, art and test messages. Mistakes in these files are reported with the field or line to fix.
+- Characters can speak Chinese, English or Japanese. The language applies to the engine's part of the prompt, the web UI, the Telegram commands and the built-in intents, and it is the default reply language.
+- `GET /v1/character`: name, greeting, art and messages of the character. The web UI takes them from there and waits for the server if it is still starting.
+- `nenebot characters` lists the characters and checks their files. `nenebot evaluate` tests a character with its own messages against its samples and, with `--live`, against the LLM.
+- `nenebot dev` and `nenebot serve --reload` also restart when a character changes.
+- The embedding model follows the character's language: `BAAI/bge-small-zh-v1.5` for Chinese, as before, and `paraphrase-multilingual-MiniLM-L12-v2` for English and Japanese. `EMBEDDING_MODEL_NAME` overrides it.
+- `/health` reports the character.
+
+### Fixed
+
+- A reply language the user asked for was forgotten after the next message.
+- Nene's sample filter missed some explicit lines. They are now left out of the index, along with replies that are only sounds or punctuation.
+- In the web UI, scrolled messages were hidden behind the name tag.
+- `nenebot dev` with a `PORT` other than 8000 started a web UI that could not reach the API.
+
 ### Changed
 
+- The vector index is rebuilt by itself when the samples or the embedding model changed, so `nenebot build-index` is optional. Every character has its own index in `vector_store/<id>/`.
+- Conversations in Redis are kept separately for each character.
+- The rate limit counts chat requests only.
+- Telegram's `/start` shows the character's greeting.
 - The GIF of Nene is back at the top of the READMEs.
+
+### Removed (breaking)
+
+- The settings `DATA_PATH`, `VECTOR_INDEX_PATH`, `KNOWLEDGE_META_PATH` and `VECTOR_DIM`. `CHARACTER`, `CHARACTERS_DIR` and `VECTOR_STORE_DIR` take their place.
+- `scripts/evaluate_nene_quality.py` and `nenebot.evaluation.*`, replaced by `nenebot evaluate`, and `--no-rebuild` of `scripts/promote_dataset.py`: the server notices new samples by itself.
+- `data/README.md`; its contents moved to `docs/characters.md`.
+
+### Upgrading from v0.8
+
+Move your own samples and art to Nene's directory:
+
+```bash
+mkdir -p characters/nene/assets
+mv data/raw/train.jsonl characters/nene/samples.jsonl
+mv frontend/public/nene_sprite.png characters/nene/assets/sprite.png
+mv frontend/public/bg_room.png characters/nene/assets/background.png
+```
+
+If you changed `_CHARACTER_CARD` or `data/persona/nene.md`, move your changes to `character.yaml` and `persona.md` in `characters/nene/`. The files directly in `vector_store/` are no longer used and can be deleted. Conversations stored in Redis start over.
 
 ## v0.8.0
 

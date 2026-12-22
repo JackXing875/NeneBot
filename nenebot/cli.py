@@ -1,9 +1,10 @@
-"""Command-line entry point: `nenebot {serve,dev,telegram,build-index}` (or `python -m nenebot`)."""
+"""Command-line entry point: `nenebot <command>` (or `python -m nenebot <command>`)."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,7 @@ import urllib.request
 from collections.abc import Sequence
 from pathlib import Path
 
+from nenebot.character import CharacterError, character_ids, load_character
 from nenebot.core.config import PROJECT_ROOT, settings
 
 
@@ -25,7 +27,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     serve.add_argument("--host", default=settings.host)
     serve.add_argument("--port", type=int, default=settings.port)
-    serve.add_argument("--reload", action="store_true", help="Restart on code changes.")
+    serve.add_argument(
+        "--reload", action="store_true", help="Restart when the code or a character changes."
+    )
     serve.set_defaults(handler=run_serve)
 
     dev = subparsers.add_parser("dev", help="Run the API server and the Vite dev server.")
@@ -44,28 +48,28 @@ def build_parser() -> argparse.ArgumentParser:
     telegram = subparsers.add_parser("telegram", help="Run the Telegram bot (long polling).")
     telegram.set_defaults(handler=run_telegram)
 
+    characters = subparsers.add_parser(
+        "characters", help="List the character packs and check them for mistakes."
+    )
+    characters.set_defaults(handler=run_characters)
+
     build_index = subparsers.add_parser(
-        "build-index", help="Rebuild the vector index from DATA_PATH."
+        "build-index", help="Rebuild the vector index of the current character."
     )
     build_index.set_defaults(handler=run_build_index)
+
+    evaluate = subparsers.add_parser(
+        "evaluate", help="Check the current character against its evals.yaml."
+    )
+    evaluate.add_argument("--live", action="store_true", help="Also check replies from the LLM.")
+    evaluate.set_defaults(handler=run_evaluate)
 
     return parser
 
 
-def build_backend_command(*, host: str, port: int, reload: bool) -> list[str]:
-    command = [
-        sys.executable,
-        "-m",
-        "uvicorn",
-        "nenebot.main:app",
-        "--host",
-        host,
-        "--port",
-        str(port),
-    ]
-    if reload:
-        command.append("--reload")
-    return command
+def build_backend_command(*, host: str, port: int) -> list[str]:
+    address = ["--host", host, "--port", str(port)]
+    return [sys.executable, "-m", "nenebot", "serve", *address, "--reload"]
 
 
 def build_frontend_command(*, port: int) -> list[str]:
@@ -125,7 +129,18 @@ def terminate_processes(children: Sequence[subprocess.Popen[bytes]]) -> None:
 def run_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
-    uvicorn.run("nenebot.main:app", host=args.host, port=args.port, reload=args.reload)
+    load_character()  # a broken pack should fail here, with a readable message
+    if args.reload:
+        uvicorn.run(
+            "nenebot.main:app",
+            host=args.host,
+            port=args.port,
+            reload=True,
+            reload_dirs=[str(PROJECT_ROOT / "nenebot"), settings.characters_dir],
+            reload_includes=["*.yaml", "*.md", "*.jsonl", "sprite.*", "background.*"],
+        )
+    else:
+        uvicorn.run("nenebot.main:app", host=args.host, port=args.port)
     return 0
 
 
@@ -136,16 +151,67 @@ def run_telegram(_: argparse.Namespace) -> int:
     return 0
 
 
+def run_characters(_: argparse.Namespace) -> int:
+    from nenebot.services.sample_index import load_samples
+
+    broken = 0
+    for character_id in character_ids():
+        marker = "*" if character_id == settings.character else " "
+        try:
+            character = load_character(character_id)
+            samples = len(load_samples(character))
+        except CharacterError as exc:
+            broken += 1
+            print(f"{marker} {character_id}: {exc}")
+            continue
+        images = [name for name in ("sprite", "background") if character.image(name)]
+        details = [f"{samples} samples", *(images or ["no art"])]
+        print(f"{marker} {character_id}: {character.name} ({', '.join(details)})")
+    print("\n* in use. Set CHARACTER=<id> to switch; see docs/characters.md to add one.")
+    return 1 if broken else 0
+
+
 def run_build_index(_: argparse.Namespace) -> int:
     from nenebot.core.logger import setup_logging
-    from nenebot.services.knowledge import build_index
+    from nenebot.services.embedding_svc import EmbeddingService
+    from nenebot.services.sample_index import build_index, embedding_model, load_samples
 
-    if not Path(settings.data_path).is_file():
-        print(f"No dataset at {settings.data_path}; see data/README.md.", file=sys.stderr)
-        return 1
     setup_logging(settings.log_level)
-    build_index()
+    character = load_character()
+    samples = load_samples(character)
+    if not samples:
+        raise CharacterError(f"No samples in {character.samples_path}; see docs/characters.md.")
+    build_index(character, samples, EmbeddingService(embedding_model(character)))
     return 0
+
+
+def run_evaluate(args: argparse.Namespace) -> int:
+    from nenebot.evaluation import Check, check_replies, check_samples, load_cases
+    from nenebot.runtime import create_llm_client, create_rag_pipeline
+
+    def report(title: str, checks: list[Check]) -> bool:
+        print(f"\n{title}")
+        for check in checks:
+            print(f"  {'--' if check.problems else 'ok'}  {check.message} -> {check.reply}")
+            for problem in check.problems:
+                print(f"      {problem}")
+        passed = sum(not check.problems for check in checks)
+        print(f"  {passed}/{len(checks)} passed")
+        return passed == len(checks)
+
+    character = load_character()
+    cases = load_cases(character)
+    rag = create_rag_pipeline(character)
+    passed = True
+    if rag.vector_store.size:
+        passed = report("Best sample for each message", check_samples(rag, cases))
+    if args.live:
+        llm = create_llm_client()
+        checks = asyncio.run(check_replies(rag, llm, cases))
+        passed = report(f"Replies from {llm.model_name}", checks) and passed
+    elif not rag.vector_store.size:
+        print("This character has no samples to check. Use --live to check the LLM's replies.")
+    return 0 if passed else 1
 
 
 def run_dev(args: argparse.Namespace) -> int:
@@ -154,23 +220,25 @@ def run_dev(args: argparse.Namespace) -> int:
         raise RuntimeError("Frontend dependencies are missing. Run `npm ci` in frontend/ first.")
 
     probe_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
-    health_url = f"http://{probe_host}:{args.port}/health"
+    api_url = f"http://{probe_host}:{args.port}"
     children: list[subprocess.Popen[bytes]] = []
     try:
         if not args.skip_ollama_check:
             ensure_ollama_running(children)
 
         backend = subprocess.Popen(
-            build_backend_command(host=args.host, port=args.port, reload=True), cwd=PROJECT_ROOT
+            build_backend_command(host=args.host, port=args.port), cwd=PROJECT_ROOT
         )
         children.append(backend)
         frontend = subprocess.Popen(
-            build_frontend_command(port=args.frontend_port), cwd=frontend_dir
+            build_frontend_command(port=args.frontend_port),
+            cwd=frontend_dir,
+            env={**os.environ, "API_URL": api_url},
         )
         children.append(frontend)
 
         deadline = time.monotonic() + args.boot_timeout
-        while not url_responds(health_url, timeout=1):
+        while not url_responds(f"{api_url}/health", timeout=1):
             if backend.poll() is not None:
                 return backend.returncode or 1
             if time.monotonic() > deadline:
@@ -195,7 +263,11 @@ def run_dev(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return int(args.handler(args))
+    try:
+        return int(args.handler(args))
+    except CharacterError as exc:
+        print(f"nenebot: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

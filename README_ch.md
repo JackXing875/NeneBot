@@ -18,33 +18,34 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square" alt="License"></a>
 </p>
 
-[**English**](README.md) · [快速开始](#快速开始) · [HTTP API](#http-api) · [自定义角色](#自定义角色) · [路线图](docs/ROADMAP.md)
+[**English**](README.md) · [快速开始](#快速开始) · [HTTP API](#http-api) · [角色包](docs/characters_ch.md) · [路线图](docs/ROADMAP.md)
 
 </div>
 
 ---
 
-NeneBot 让模型用角色本人的口吻说话。你需要提供角色设定卡，台词样本可选。每收到一条消息，NeneBot 会：
+NeneBot 让模型用角色本人的口吻说话。一个角色就是一个目录：设定卡说明角色是谁；可选的**台词样本**说明角色怎么说话；还可以加上立绘和背景。每收到一条消息，NeneBot 会：
 
-1. 用 `BAAI/bge-small-zh-v1.5` 把消息向量化；
-2. 用 FAISS 找出最接近的样本台词；
-3. 按意图重排，再交给 LLM 作为语气参考。
+1. 用 FAISS 找出最接近的台词样本；
+2. 按意图重排；
+3. 把选出的样本交给 LLM 作为语气参考。
 
 它运行在你自己的电脑或服务器上，LLM 可以自由选择。
 
-参考角色是《魔女的夜宴》中的绫地宁宁。[路线图](docs/ROADMAP.md)的下一个里程碑是让角色无需改代码即可替换。
+参考角色是《魔女的夜宴》中的绫地宁宁。想[换成自己的角色](#角色)，只需写一个简短的 YAML 文件，不用改代码。
 
 > [!NOTE]
-> 本仓库不包含游戏的剧本、台词、立绘或背景。开箱即用时，NeneBot 只根据角色设定卡回复。如何加入你有权使用的台词样本和美术素材，见 [data/README.md](data/README.md)。
+> 本仓库不包含游戏的剧本、台词、立绘或背景。开箱即用时，宁宁只根据设定卡回复。如何加入你有权使用的台词样本和美术素材，见[角色包说明](docs/characters_ch.md#参考角色宁宁)。
 
 ## 功能
 
+- **可替换的角色**：设定卡、台词样本、立绘和问候语都放在角色自己的目录里，用 `CHARACTER` 选择。
 - **可切换的 LLM**：本地 [Ollama](https://ollama.com)、Claude、DeepSeek 或任意 OpenAI 兼容接口，由 `LLM_PROVIDER` 选择。
 - **检索台词样本**：对你提供的台词样本做余弦相似度检索和意图感知重排；首次启动时自动构建索引。没有样本时不会加载向量模型。
 - **流式输出**：基于 SSE，回复边生成边显示。
 - **多轮记忆**：按会话保存，可存内存或 Redis。
 - **回复语言**跟随用户（中文、英文、日文），也可以按要求切换。
-- **网页界面**（Vue 3 + Vite + Tailwind），生产环境由同一个进程托管。
+- **网页界面**（Vue 3 + Vite + Tailwind）：界面语言跟随角色，生产环境由同一个进程托管。
 - **Telegram 机器人**：支持长轮询和 webhook。
 - **精简的运维面**：一个 `/health` 接口、带请求 ID 的 JSON 日志、可选的访问令牌、按 IP 限流。
 
@@ -74,7 +75,7 @@ LLM_MODEL_NAME=qwen2.5
 # ANTHROPIC_API_KEY=...
 ```
 
-> 没有台词样本时，服务几秒内就能启动，只根据角色设定卡回复。放入 `data/raw/train.jsonl` 后（见 [data/README.md](data/README.md)），下次启动会下载向量模型（约 100 MB），并在 `vector_store/` 下构建索引，大约需要一两分钟。之后启动会直接复用索引。
+> 没有台词样本时，服务几秒内就能启动，只根据角色设定卡回复。给角色加上[台词样本](docs/characters_ch.md#台词样本)后，下次启动会下载向量模型（约 100 MB，英文和日文角色约 500 MB），并在 `vector_store/` 下构建索引，大约需要一两分钟。之后启动会直接复用索引。
 
 ### Linux / macOS
 
@@ -117,11 +118,11 @@ nenebot serve           # http://localhost:8000（界面），/docs（API 文档
 docker compose -f deploy/docker_compose.yml up --build    # http://localhost:8000
 ```
 
-会话保存在 Redis 中；索引和模型缓存保存在命名卷里。如果你本地有台词样本和立绘，镜像会包含它们，请不要公开这样的镜像。
+会话保存在 Redis 中；索引和模型缓存保存在命名卷里。`characters/` 直接挂载自本机，修改角色后重启容器即可。镜像里也有一份副本，包括你加入的样本和图片，所以请不要公开镜像。
 
 ### Railway
 
-Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和对应的 API Key。`railway.toml` 会构建界面、启动服务，并用 `/health` 做健康检查。分享链接之前请先设置 `API_AUTH_TOKENS`。从公开仓库部署时不含台词样本，详见 [data/README.md](data/README.md#部署)。
+Fork 本仓库，在 Railway 用它创建服务，并设置 `LLM_PROVIDER` 和对应的 API Key。`railway.toml` 会构建界面、启动服务，并用 `/health` 做健康检查。分享链接之前请先设置 `API_AUTH_TOKENS`。从公开仓库部署时不含台词样本，详见[分享与部署](docs/characters_ch.md#分享与部署)。
 
 ### Telegram
 
@@ -139,7 +140,9 @@ nenebot telegram
 nenebot serve        启动 API（若已构建 frontend/dist 也会托管界面）；开发时可加 --reload
 nenebot dev          同时启动 API 和 Vite 开发服务器（需要时自动启动 Ollama）
 nenebot telegram     以长轮询方式运行 Telegram 机器人
-nenebot build-index  用 DATA_PATH 重新构建向量索引
+nenebot characters   列出所有角色，并检查它们的文件
+nenebot evaluate     用 evals.yaml 测试当前角色；加 --live 会同时测试 LLM 的回复
+nenebot build-index  重新构建当前角色的向量索引
 ```
 
 请在激活的虚拟环境中运行，或在命令前加 `uv run`。`python -m nenebot` 与 `nenebot` 等价。
@@ -150,12 +153,12 @@ nenebot build-index  用 DATA_PATH 重新构建向量索引
 
 | 配置 | 默认值 | 作用 |
 | --- | --- | --- |
+| `CHARACTER` | `nene` | 要运行的角色，即 `characters/` 下的目录名 |
 | `LLM_PROVIDER` | `ollama` | `ollama`、`claude`、`deepseek` 或 `openai` |
 | `LLM_TIMEOUT_SECONDS` | `120` | 模型超过这么久没有输出就放弃 |
-| `API_AUTH_TOKENS` | 空 | 逗号分隔的访问令牌；为空时 `/v1` 不需要鉴权 |
-| `API_RATE_LIMIT_COUNT` / `_WINDOW_SECONDS` | `20` / `60` | 每个 IP 在窗口内对 `/v1` 的请求上限（0 表示关闭） |
+| `API_AUTH_TOKENS` | 空 | 逗号分隔的访问令牌；为空时聊天 API 不需要鉴权 |
+| `API_RATE_LIMIT_COUNT` / `_WINDOW_SECONDS` | `20` / `60` | 每个 IP 在窗口内的聊天请求上限（0 表示关闭） |
 | `MATCH_THRESHOLD` | `0.55` | 样本被视为「相近」所需的余弦相似度 |
-| `DATA_PATH` | `data/raw/train.jsonl` | 用于建索引的台词样本，可选（见 [data/README.md](data/README.md)） |
 | `SESSION_BACKEND` | `memory` | `memory` 或 `redis`（配合 `REDIS_URL`） |
 | `CORS_ALLOW_ORIGINS` | `*` | 允许的浏览器来源 |
 
@@ -167,7 +170,8 @@ nenebot build-index  用 DATA_PATH 重新构建向量索引
 | --- | --- |
 | `POST /v1/chat` | `{"query": "...", "session_id": "...", "top_k": 3}` → `{"reply", "session_id", "references"}` |
 | `POST /v1/chat/stream` | 请求相同，以 SSE 事件流返回（见下） |
-| `GET /health` | 状态、模型、索引大小与会话后端；会话后端不可用时返回 `503` |
+| `GET /v1/character` | 角色的名字、语言、问候语、图片和提示文案，供界面使用；不需要令牌 |
+| `GET /health` | 状态、角色、模型、索引大小与会话后端；会话后端不可用时返回 `503` |
 
 事件流依次为：
 
@@ -178,39 +182,47 @@ data: {"type": "error", "message": "..."}          （仅在生成失败时）
 data: {"type": "done"}
 ```
 
-不传 `session_id` 会开始新对话，之后把返回的 `session_id` 带上即可继续。设置了 `API_AUTH_TOKENS` 时，`/v1` 需要 `Authorization: Bearer <token>` 或 `X-API-Key: <token>`（网页界面会提示输入一次并记住）。所有错误使用同一格式，每个响应都带 `X-Request-ID` 头，日志中也会记录这个 ID：
+不传 `session_id` 会开始新对话，之后把返回的 `session_id` 带上即可继续。设置了 `API_AUTH_TOKENS` 时，`/v1/chat` 需要 `Authorization: Bearer <token>` 或 `X-API-Key: <token>`（网页界面会提示输入一次并记住）。所有错误使用同一格式，每个响应都带 `X-Request-ID` 头，日志中也会记录这个 ID：
 
 ```json
 {"error": {"code": "rate_limited", "message": "Too many requests.", "status_code": 429}, "request_id": "..."}
 ```
 
-## 自定义角色
+## 角色
 
-| 内容 | 位置 |
-| --- | --- |
-| 角色设定与规则 | [`nenebot/services/rag_pipeline.py`](nenebot/services/rag_pipeline.py) 中的 `_CHARACTER_CARD` |
-| 补充人设资料 | [`data/persona/nene.md`](data/persona/nene.md) |
-| 台词样本 | `data/raw/train.jsonl`（JSONL，不纳入 git），修改后运行 `nenebot build-index` |
-| 立绘与背景 | `frontend/public/nene_sprite.png` 和 `bg_room.png`（不纳入 git） |
+一个角色就是 `characters/` 下的一个目录，只有 `character.yaml` 是必需的：
 
-样本格式，以及如何用 `scripts/` 中的脚本从你自己的游戏生成样本，见 [data/README.md](data/README.md)。让角色无需改代码即可替换，是[路线图](docs/ROADMAP.md)的下一步。
+```yaml
+# characters/momo/character.yaml
+name: 桃桃
+greeting: 你来啦？
+card: |
+  你是桃桃，凌晨五点就开门的面包店老板。
+  你开朗、语速快，什么话题都能聊到面包上。
+  回复控制在一到三句话。
+```
+
+在 `.env` 中设置 `CHARACTER=momo`，运行 `nenebot dev`，提示词、网页和 Telegram 机器人就都换成了桃桃。台词样本、补充人设、图片和测试消息都是可选的。各部分的写法，以及如何从你自己的游戏为宁宁生成样本，见[角色包说明](docs/characters_ch.md)。
 
 ## 项目结构
 
 ```text
+characters/             每个角色一个目录，宁宁是参考角色
 nenebot/
   main.py               FastAPI 应用：聊天 API、/health、Telegram webhook、网页界面
-  cli.py                serve | dev | telegram | build-index
+  cli.py                nenebot 命令
+  character.py          读取并检查角色
+  locales.py            引擎自己的中、英、日文案
+  evaluation.py         nenebot evaluate 的检查
   runtime.py            构建共享服务
   api/                  路由与请求/响应模型
   core/                 配置、日志、错误、鉴权、HTTP 中间件
   infrastructure/       FAISS 存储；Ollama、Claude、OpenAI 兼容客户端
-  services/             RAG 管线、单轮对话、会话、回复语言、索引构建
+  services/             样本检索、提示词、单轮对话、会话、回复语言
   adapters/telegram.py  Telegram 机器人
-  evaluation/           宁宁数据集的离线质量检查
 frontend/               Vue 3 网页界面
-data/                   人设资料；你的台词样本放在 data/raw/
 deploy/                 Dockerfile 与 Docker Compose
+docs/                   角色包说明与路线图
 scripts/                安装/启动脚本与数据工具
 tests/
 ```
@@ -243,7 +255,7 @@ CI 会在 Python 3.11 和 3.12 上运行这些检查，构建前端，在全新�
 <details>
 <summary><b>宁宁的台词和立绘在哪里？</b></summary>
 
-它们的版权属于 Yuzusoft，本仓库不再分发。没有这些素材时，NeneBot 只根据角色设定卡回复，网页显示纯色渐变背景。如何加入你有权使用的样本和美术素材，见 [data/README.md](data/README.md)。
+它们的版权属于 Yuzusoft，本仓库不再分发。没有这些素材时，宁宁只根据设定卡回复，网页显示渐变背景。如何加入你有权使用的样本和美术素材，见[角色包说明](docs/characters_ch.md#参考角色宁宁)。
 </details>
 
 <details>

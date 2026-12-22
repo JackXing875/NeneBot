@@ -1,4 +1,4 @@
-"""Chat endpoints: `/v1/chat` (JSON) and `/v1/chat/stream` (server-sent events)."""
+"""API endpoints: `/v1/character`, `/v1/chat` (JSON) and `/v1/chat/stream` (SSE)."""
 
 from __future__ import annotations
 
@@ -6,20 +6,23 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
-from nenebot.api.schemas import ChatRequest, ChatResponse, ReferenceMeta
+from nenebot.api.schemas import CharacterInfo, ChatRequest, ChatResponse, ReferenceMeta
 from nenebot.core.auth import require_api_token
 from nenebot.runtime import RuntimeServices
 from nenebot.services.chat_orchestrator import generate_chat_turn, prepare_chat_turn
 
 logger = logging.getLogger(__name__)
 
-STREAM_ERROR_MESSAGE = "（宁宁的思绪突然断开了……）"
+ASSETS_PATH = "/v1/character/assets"
 
+# Public, so that the web UI can show the character before it asks for a token.
+character_router = APIRouter(prefix="/v1", tags=["Character"])
 chat_router = APIRouter(prefix="/v1", tags=["Chat"], dependencies=[Depends(require_api_token)])
 
 
@@ -41,6 +44,26 @@ def _references(contexts: list[dict[str, Any]]) -> list[ReferenceMeta]:
 
 def _sse(event: dict[str, Any]) -> str:
     return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+def _asset_url(image: Path | None) -> str | None:
+    return f"{ASSETS_PATH}/{image.name}" if image else None
+
+
+@character_router.get("/character")
+async def get_character(services: RuntimeServices = Depends(get_services)) -> CharacterInfo:
+    """Describe the character this server runs."""
+    character = services.character
+    return CharacterInfo(
+        id=character.id,
+        name=character.name,
+        short_name=character.short_name,
+        language=character.language,
+        greeting=character.greeting,
+        messages=character.messages,
+        sprite_url=_asset_url(character.image("sprite")),
+        background_url=_asset_url(character.image("background")),
+    )
 
 
 @chat_router.post("/chat", response_model=ChatResponse)
@@ -100,7 +123,7 @@ async def chat_stream(
             )
         except Exception:
             logger.exception("chat_stream_failed", extra={"session_id": prepared.session_id})
-            yield _sse({"type": "error", "message": STREAM_ERROR_MESSAGE})
+            yield _sse({"type": "error", "message": services.character.messages.error})
         yield _sse({"type": "done"})
 
     return StreamingResponse(

@@ -1,4 +1,4 @@
-"""FastAPI app: chat API, health check, Telegram webhook and the bundled web UI."""
+"""FastAPI app: the API, health check, Telegram webhook and the bundled web UI."""
 
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ from nenebot.adapters.telegram import (
     configure_telegram_delivery,
     validate_telegram_webhook_secret,
 )
-from nenebot.api.routers import chat_router
+from nenebot.api.routers import ASSETS_PATH, character_router, chat_router
+from nenebot.character import load_character
 from nenebot.core.config import settings
 from nenebot.core.http import install_http_layer
 from nenebot.core.logger import setup_logging
@@ -41,10 +42,11 @@ def _ping(store: SessionStore) -> bool:
 def create_app(services: RuntimeServices | None = None) -> FastAPI:
     """Build the app. Pass `services` to skip loading models (used by tests)."""
     setup_logging(settings.log_level)
+    character = services.character if services else load_character()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.services = services or build_runtime_services()
+        app.state.services = services or build_runtime_services(character)
         app.state.telegram_runner = None
         if settings.telegram_bot_token:
             api = TelegramBotAPI(settings.telegram_bot_token)
@@ -67,7 +69,10 @@ def create_app(services: RuntimeServices | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.include_router(character_router)
     app.include_router(chat_router)
+    if character.assets_dir.is_dir():
+        app.mount(ASSETS_PATH, StaticFiles(directory=character.assets_dir), name="assets")
 
     @app.get("/health", tags=["Ops"])
     async def health(request: Request) -> JSONResponse:
@@ -76,9 +81,10 @@ def create_app(services: RuntimeServices | None = None) -> FastAPI:
         payload: dict[str, Any] = {
             "status": "ok" if session_ok else "degraded",
             "version": __version__,
+            "character": current.character.id,
             "llm_provider": current.llm_client.provider_name,
             "llm_model": current.llm_client.model_name,
-            "index_vectors": current.vector_store.size,
+            "index_vectors": current.rag_pipeline.vector_store.size,
             "session_backend": current.session_store.backend_name,
         }
         return JSONResponse(payload, status_code=200 if session_ok else 503)

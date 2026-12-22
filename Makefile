@@ -11,7 +11,7 @@ help:
 	@echo "install       Install Python (dev) and frontend dependencies with uv and npm"
 	@echo "dev           Run the API and the Vite dev server"
 	@echo "serve         Run the API only (serves frontend/dist if built)"
-	@echo "index         Rebuild the vector index from DATA_PATH"
+	@echo "index         Rebuild the vector index of the current character"
 	@echo "test          Run the test suite"
 	@echo "lint          Ruff lint + format check, mypy"
 	@echo "format        Apply Ruff fixes and formatting"

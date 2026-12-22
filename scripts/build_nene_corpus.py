@@ -1,13 +1,13 @@
 """Build curated Nene datasets from extracted route data and the legacy train set.
 
-This script does not overwrite the live dataset in `data/raw/train.jsonl`.
+This script does not overwrite the live dataset in `characters/nene/samples.jsonl`.
 Instead, it creates reviewable outputs under `data/processed/`:
 
     - nene_core_safe.jsonl: clean route pairs from common + Nene routes
     - nene_extended_safe.jsonl: all clean extracted pairs
     - nene_review.jsonl: extracted pairs that require manual review
     - nene_legacy_clean.jsonl: legacy train samples that survived cleanup
-    - nene_merged_train.jsonl: ready-to-promote dataset matching train.jsonl
+    - nene_merged_train.jsonl: ready-to-promote dataset matching samples.jsonl
     - nene_merge_report.json: counts and filtering statistics
 """
 
@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-RAW_TRAIN_PATH = PROJECT_ROOT / "data" / "raw" / "train.jsonl"
+LIVE_SAMPLES_PATH = PROJECT_ROOT / "characters" / "nene" / "samples.jsonl"
 RAW_SAFE_PATH = PROJECT_ROOT / "data" / "raw" / "nene_ks_safe.jsonl"
 RAW_REVIEW_PATH = PROJECT_ROOT / "data" / "raw" / "nene_ks_review.jsonl"
 BACKUP_DATASET_DIR = PROJECT_ROOT / "data" / "backups" / "datasets"
@@ -83,10 +83,10 @@ def count_nonempty_lines(path: Path) -> int:
 
 def resolve_default_legacy_train_path() -> Path:
     if BACKUP_DATASET_DIR.exists():
-        candidates = list(BACKUP_DATASET_DIR.glob("train.*.jsonl"))
+        candidates = list(BACKUP_DATASET_DIR.glob("*.jsonl"))
         if candidates:
             return min(candidates, key=lambda path: (count_nonempty_lines(path), path.name))
-    return RAW_TRAIN_PATH
+    return LIVE_SAMPLES_PATH
 
 
 DEFAULT_LEGACY_TRAIN_PATH = resolve_default_legacy_train_path()

@@ -2,9 +2,9 @@
 """End-to-end smoke test: run NeneBot against a fake LLM and exercise the API.
 
     python scripts/smoke_test.py
-        Starts `python -m nenebot serve` itself, in card-only mode (no dataset,
-        empty index): no embedding model, API key or network access is needed,
-        and the developer's .env is not read.
+        Starts `python -m nenebot serve` itself with a small test character. It has
+        no dialogue samples, so no embedding model, API key or network access is
+        needed, and the developer's .env is not read.
 
     python scripts/smoke_test.py --base-url http://127.0.0.1:8000 --llm-port 11500
         Checks a server that is already running, such as the Docker image in
@@ -37,6 +37,16 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REPLY_CHUNKS = ["Hello", " from the", " smoke test."]
 REPLY = "".join(REPLY_CHUNKS)
 CHUNK_DELAY_SECONDS = 0.3
+
+CHARACTER_FILES = {
+    "character.yaml": """\
+name: Smokey
+language: en
+greeting: Ready when you are.
+card: You are Smokey, a character in an automated test.
+""",
+    "assets/sprite.svg": '<svg xmlns="http://www.w3.org/2000/svg"/>',
+}
 
 # Talk to the servers directly, even if the shell sets HTTP(S)_PROXY.
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -117,6 +127,11 @@ def free_port() -> int:
 
 @contextmanager
 def nenebot_server(llm_port: int, workdir: Path) -> Iterator[tuple[str, subprocess.Popen[bytes]]]:
+    for name, text in CHARACTER_FILES.items():
+        path = workdir / "characters" / "smokey" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
     port = free_port()
     no_proxy = ",".join(filter(None, ["127.0.0.1,localhost", os.environ.get("NO_PROXY")]))
     env = {
@@ -128,11 +143,10 @@ def nenebot_server(llm_port: int, workdir: Path) -> Iterator[tuple[str, subproce
         "LLM_PROVIDER": "ollama",
         "OLLAMA_BASE_URL": f"http://127.0.0.1:{llm_port}",
         "LLM_MODEL_NAME": "smoke-test",
-        # Card-only mode: no dataset and an empty index directory, so the
-        # embedding model is never loaded. Offline mode makes a download fail.
-        "DATA_PATH": str(workdir / "no-dataset.jsonl"),
-        "VECTOR_INDEX_PATH": str(workdir / "faiss_index.bin"),
-        "KNOWLEDGE_META_PATH": str(workdir / "knowledge_base.json"),
+        "CHARACTER": "smokey",
+        "CHARACTERS_DIR": str(workdir / "characters"),
+        "VECTOR_STORE_DIR": str(workdir / "vector_store"),
+        # Without samples the embedding model is never loaded: make a download fail.
         "HF_HUB_OFFLINE": "1",
         "SESSION_BACKEND": "memory",
         "API_AUTH_TOKENS": "",
@@ -213,9 +227,20 @@ def run_checks(base_url: str, llm: FakeLLMServer, check_ui: bool) -> None:
     expect(health.get("status") == "ok", f"unexpected health payload: {health}")
     expect(health.get("llm_provider") == "ollama", f"server is not using Ollama: {health}")
     passed(
-        f"GET /health: version {health.get('version')}, {health.get('index_vectors')} vectors, "
-        f"{health.get('session_backend')} sessions"
+        f"GET /health: version {health.get('version')}, character {health.get('character')}, "
+        f"{health.get('index_vectors')} vectors, {health.get('session_backend')} sessions"
     )
+
+    status, _, body = http("GET", f"{base_url}/v1/character")
+    expect(status == 200, f"GET /v1/character returned {status}: {body[:300]!r}")
+    character = json.loads(body)
+    expect(bool(character.get("name") and character.get("greeting")), f"incomplete: {character}")
+    for key in ("sprite_url", "background_url"):
+        if character.get(key):
+            status, content_type, _ = http("GET", f"{base_url}{character[key]}")
+            expect(status == 200, f"GET {character[key]} returned {status}")
+            expect(content_type.startswith("image/"), f"{key} is {content_type}")
+    passed(f"GET /v1/character describes {character['name']}")
 
     status, _, body = http("GET", f"{base_url}/openapi.json")
     expect(status == 200, f"GET /openapi.json returned {status}")
@@ -241,6 +266,7 @@ def run_checks(base_url: str, llm: FakeLLMServer, check_ui: bool) -> None:
     expect(bool(llm.requests), "the fake LLM received no request")
     messages = llm.requests[-1].get("messages", [])
     expect(bool(messages) and messages[0].get("role") == "system", "no system prompt sent")
+    expect(character["name"] in messages[0]["content"], "the system prompt lacks the character")
     expect(messages[-1] == {"role": "user", "content": query}, f"last message: {messages[-1:]}")
     passed("POST /v1/chat returns the model's reply")
 

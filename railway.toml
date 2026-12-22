@@ -8,7 +8,7 @@ buildCommand = "pip install -r requirements.txt && cd frontend && npm ci && npm 
 # Railway sits behind a proxy: trust its X-Forwarded-For so rate limits see real client IPs.
 startCommand = "uvicorn nenebot.main:app --host 0.0.0.0 --port $PORT --forwarded-allow-ips '*'"
 healthcheckPath = "/health"
-healthcheckTimeout = 300  # the first deploy downloads the embedding model and builds the index
+healthcheckTimeout = 300  # with samples, the first deploy downloads the embedding model and builds the index
 
 [[volumes]]
 # Keeps the vector index across deploys. To keep the model cache too,

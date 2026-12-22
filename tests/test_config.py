@@ -24,12 +24,14 @@ def test_resolve_env_files_uses_selected_env(monkeypatch) -> None:
     assert resolve_env_files() == (".env", ".env.prod")
 
 
-def test_settings_allow_data_path_override(monkeypatch) -> None:
-    monkeypatch.setenv("DATA_PATH", "/tmp/custom-train.jsonl")
+def test_settings_select_the_character(monkeypatch) -> None:
+    monkeypatch.setenv("CHARACTER", "momo")
+    monkeypatch.setenv("CHARACTERS_DIR", "/srv/characters")
 
     settings = Settings(_env_file=None)
 
-    assert settings.data_path == "/tmp/custom-train.jsonl"
+    assert settings.character == "momo"
+    assert settings.characters_dir == "/srv/characters"
 
 
 def test_settings_ignore_unknown_keys_in_env_file(tmp_path) -> None:
