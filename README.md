@@ -18,7 +18,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square" alt="License"></a>
 </p>
 
-[**中文文档**](README_ch.md) · [Quick start](#quick-start) · [API](#http-api) · [Characters](docs/characters.md) · [Roadmap](docs/ROADMAP.md)
+[**中文文档**](README_ch.md) · [Quick start](#quick-start) · [API](#http-api) · [Tutorial](docs/tutorial.md) · [Characters](docs/characters.md) · [Roadmap](docs/ROADMAP.md)
 
 </div>
 
@@ -26,10 +26,14 @@
 
 NeneBot gives a character a voice. A character is a directory: a card that says who they are and, optionally, **dialogue samples** that show how they talk, and art. For each message, NeneBot finds the closest samples with FAISS, reranks them by intent and passes them to the LLM as tone references. It runs on your own machine or server, with the LLM of your choice.
 
-The reference character is Ayachi Nene from *Sanoba Witch*. Making [your own character](#characters) takes one short YAML file and no code.
+The reference character is Ayachi Nene from *Sanoba Witch*. Making [your own character](#characters) takes one short YAML file and no code. The [tutorial](docs/tutorial.md) builds this one from scratch:
+
+<p align="center">
+  <img src="assets/guyu.gif" width="640" alt="A chat with Guyu, who works nights at a weather station, in the web UI">
+</p>
 
 > [!NOTE]
-> This repository contains no scripts, dialogue, sprites or backgrounds from the game. Out of the box Nene replies from her character card alone. The [character guide](docs/characters.md#nene-the-reference-character) explains how to add dialogue samples and art you have the right to use.
+> This repository contains no scripts, dialogue, sprites or backgrounds from the game. Out of the box Nene replies from her character card alone. The [character guide](docs/characters.md#nene-the-reference-character) explains how to add dialogue samples and art you have the right to use. For a character that is complete out of the box, set `CHARACTER=guyu`: Guyu (谷雨) is original, speaks Chinese and comes with samples and art.
 
 ## Features
 
@@ -197,12 +201,15 @@ card: |
   Keep replies to one to three sentences.
 ```
 
-Set `CHARACTER=momo` in `.env` and run `nenebot dev`: the prompt, the web UI and the Telegram bot now use Momo. Dialogue samples, background notes, art and tests are optional. The [character guide](docs/characters.md) covers all of them, and how to build samples for Nene from your own copy of the game.
+Set `CHARACTER=momo` in `.env` and run `nenebot dev`: the prompt, the web UI and the Telegram bot now use Momo. Dialogue samples, background notes, art and tests are optional.
+
+- The [tutorial](docs/tutorial.md) shows how to write a character worth talking to, from an empty file to samples, tests and art. Its result is included as [`characters/guyu`](characters/guyu).
+- The [character guide](docs/characters.md) describes every file and field, and how to build samples for Nene from your own copy of the game.
 
 ## Project layout
 
 ```text
-characters/             one directory per character; Nene is the reference
+characters/             one directory per character: Nene, the reference, and Guyu, an original example
 nenebot/
   main.py               FastAPI app: chat API, /health, Telegram webhook, web UI
   cli.py                the `nenebot` command
@@ -217,7 +224,7 @@ nenebot/
   adapters/telegram.py  Telegram bot
 frontend/               Vue 3 web UI
 deploy/                 Dockerfile and Docker Compose
-docs/                   character guide and roadmap
+docs/                   tutorial, character guide and roadmap
 scripts/                setup/run helpers and dataset tools
 tests/
 ```
@@ -261,6 +268,6 @@ No. The embedding model is small and runs on CPU, and both `uv sync` and `requir
 
 ## License
 
-Code: [GNU GPL v3.0](LICENSE).
+Code, documentation and the example character Guyu: [GNU GPL v3.0](LICENSE).
 
 This is a non-commercial fan project for learning and research. *Sanoba Witch* (サノバウィッチ / 魔女的夜宴) and its characters, artwork and script are the property of Yuzusoft. This repository contains none of the game's script, dialogue, sprites or backgrounds; material you add yourself is not covered by the code license.

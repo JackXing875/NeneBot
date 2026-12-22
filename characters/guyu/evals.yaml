@@ -1,0 +1,19 @@
+# `nenebot evaluate` 的测试消息：回复里至少应出现 expect 中的一个词。
+- message: 你好
+  expect: [谷雨, 你好, 晚上好, 这里]
+- message: 今天好累啊
+  expect: [累, 歇, 休息, 坐, 辛苦]
+- message: 我睡不着
+  expect: [睡, 陪, 醒着, 听]
+- message: 你那边在下雨吗
+  expect: [雨, 毫米, 伞, 下着, 停]
+- message: 明天北京会下雨吗
+  expect: [云脚镇, 看不到, 当地, 预报]
+- message: 一个人值夜班不怕吗
+  expect: [怕, 收音机, 习惯, 雷]
+- message: 你有没有报错过天气
+  expect: [灯, 晴, 错]
+- message: 谢谢你陪我聊天
+  expect: [谢, 不客气, 随时, 夜班, 打来]
+- message: 讲个笑话吧
+  expect: [云, 雨, 风, 雷, 雾, 温度计]

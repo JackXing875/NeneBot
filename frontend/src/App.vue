@@ -71,13 +71,13 @@
             type="text"
             maxlength="4000"
             :placeholder="character ? ui.placeholder(character.short_name) : ui.connecting"
-            class="flex-1 bg-white/5 border border-white/10 focus:outline-none focus:border-indigo-400/50 focus:bg-white/10 rounded-full px-6 py-3 text-gray-200 placeholder-gray-500 transition-all duration-300 tracking-wider"
+            class="flex-1 min-w-0 bg-white/5 border border-white/10 focus:outline-none focus:border-indigo-400/50 focus:bg-white/10 rounded-full px-6 py-3 text-gray-200 placeholder-gray-500 transition-all duration-300 tracking-wider"
             :disabled="!character || isStreaming"
           />
           <button
             type="submit"
             :disabled="!character || !userInput.trim() || isStreaming"
-            class="bg-indigo-600/80 hover:bg-indigo-500 disabled:bg-slate-700 disabled:text-gray-400 text-white rounded-full px-8 py-3 font-bold transition-all duration-200 active:scale-95 tracking-widest border border-white/10 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)]"
+            class="bg-indigo-600/80 hover:bg-indigo-500 disabled:bg-slate-700 disabled:text-gray-400 text-white rounded-full px-5 sm:px-8 py-3 font-bold whitespace-nowrap transition-all duration-200 active:scale-95 tracking-widest border border-white/10 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)]"
           >
             {{ ui.send }}
           </button>

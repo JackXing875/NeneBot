@@ -28,6 +28,7 @@ models/
 # Your own characters stay local. Nene's dialogue samples and art belong to Yuzusoft
 # and are not redistributed (see docs/characters.md).
 /characters/*
+!/characters/guyu/
 !/characters/nene/
 /characters/nene/samples.jsonl
 /characters/nene/assets/

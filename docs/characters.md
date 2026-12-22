@@ -2,7 +2,7 @@
 
 [中文](characters_ch.md)
 
-A character is a directory in `characters/`. It holds everything that makes the character, so adding or switching one takes no code:
+A character is a directory in `characters/`. It holds everything that makes the character, so adding or switching one takes no code. This page describes the format; the [tutorial](tutorial.md) shows how to write a good character, step by step.
 
 ```text
 characters/<id>/
@@ -39,7 +39,7 @@ Put `CHARACTER=momo` in `.env` and run `nenebot dev`. While it runs, saving a fi
 | `short_name` | same as `name` | The name used in the prompt and in the input field |
 | `user_name` | `用户`, `User` or `ユーザー` | What the character calls the user; labels the user's lines in the samples |
 | `language` | `zh` | `zh`, `en` or `ja`, see [Language](#language) |
-| `greeting` | required | Opening line in the web UI and for Telegram's `/start` |
+| `greeting` | required | Opening line in the web UI and for Telegram's `/start`; the model knows that the character said it |
 | `card` | required | Who the character is; the system prompt starts with it |
 | `rules` | none | List of rules, added to the general ones |
 | `messages` | general texts | What the web UI says when something fails: `error` (no reply from the LLM), `rate_limited`, `offline` (no connection to the server) |

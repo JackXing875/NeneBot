@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Characters are swappable. Everything that makes a character lives in one directory, `characters/<id>/`, and `CHARACTER=<id>` selects it. `docs/characters.md` describes the format.
+Characters are swappable. Everything that makes a character lives in one directory, `characters/<id>/`, and `CHARACTER=<id>` selects it. `docs/tutorial.md` shows how to make one, and `docs/characters.md` describes the format.
 
 ### Added
 
@@ -14,11 +14,14 @@ Characters are swappable. Everything that makes a character lives in one directo
 - The embedding model follows the character's language: `BAAI/bge-small-zh-v1.5` for Chinese, as before, and `paraphrase-multilingual-MiniLM-L12-v2` for English and Japanese. `EMBEDDING_MODEL_NAME` overrides it.
 - `/health` reports the character.
 
+- Guyu (谷雨), an original example character in Chinese with samples, art and test messages: `CHARACTER=guyu`. `docs/tutorial.md` builds her from scratch.
+
 ### Fixed
 
+- The model did not know the character's greeting, so a reply to it ("same here") made no sense to it.
 - A reply language the user asked for was forgotten after the next message.
 - Nene's sample filter missed some explicit lines. They are now left out of the index, along with replies that are only sounds or punctuation.
-- In the web UI, scrolled messages were hidden behind the name tag.
+- In the web UI, scrolled messages were hidden behind the name tag, and on phones the send button stuck out of the chat panel.
 - `nenebot dev` with a `PORT` other than 8000 started a web UI that could not reach the API.
 
 ### Changed

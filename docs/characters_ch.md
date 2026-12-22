@@ -2,7 +2,7 @@
 
 [English](characters.md)
 
-一个角色就是 `characters/` 下的一个目录，角色的所有内容都在里面。新增或更换角色不需要改代码：
+一个角色就是 `characters/` 下的一个目录，角色的所有内容都在里面，新增或更换角色不需要改代码。这里说明文件格式；怎样一步步写出一个好角色，见[教程](tutorial_ch.md)。
 
 ```text
 characters/<id>/
@@ -38,7 +38,7 @@ card: |
 | `short_name` | 与 `name` 相同 | 提示词和输入框里使用的称呼 |
 | `user_name` | `用户`、`User` 或 `ユーザー` | 角色对用户的称呼，用来标注样本里用户说的话 |
 | `language` | `zh` | `zh`、`en` 或 `ja`，见[语言](#语言) |
-| `greeting` | 必填 | 网页上的第一句话，也用于 Telegram 的 `/start` |
+| `greeting` | 必填 | 网页上的第一句话，也用于 Telegram 的 `/start`；模型知道角色说过这句话 |
 | `card` | 必填 | 设定卡：角色是谁。系统提示词以它开头 |
 | `rules` | 无 | 规则列表，追加在通用规则之后 |
 | `messages` | 通用文案 | 出问题时网页显示的话：`error`（LLM 没有回复）、`rate_limited`（发送太快）、`offline`（连不上服务器） |

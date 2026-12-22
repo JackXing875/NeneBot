@@ -8,14 +8,16 @@ from nenebot.services.prompt import build_messages, build_system_prompt
 SAMPLE = {"query_text": "今天有点累", "bot_response": "那就早点睡嘛。", "similarity_score": 0.91}
 
 
-def test_messages_are_system_prompt_history_and_query(make_character) -> None:
+def test_messages_are_system_prompt_greeting_history_and_query(make_character) -> None:
     history = [{"role": "user", "content": "你好"}, {"role": "assistant", "content": "你来啦？"}]
 
     messages = build_messages(make_character(), "今天有点累", [SAMPLE], history, "zh")
 
-    assert messages[0]["role"] == "system"
-    assert messages[1:3] == history
-    assert messages[3] == {"role": "user", "content": "今天有点累"}
+    # Some models only accept turns that alternate and start with the user.
+    assert [m["role"] for m in messages] == ["system", *["user", "assistant"] * 2, "user"]
+    assert messages[2]["content"] == make_character().greeting
+    assert messages[3:5] == history
+    assert messages[5] == {"role": "user", "content": "今天有点累"}
 
 
 def test_system_prompt_is_built_from_the_pack(make_character) -> None:
@@ -40,9 +42,10 @@ def test_system_prompt_leaves_out_empty_sections(make_character) -> None:
 
 
 def test_the_reply_language_can_differ_from_the_characters(make_character) -> None:
-    prompt = build_system_prompt(make_character(), [], "en")
+    system, *rest = build_messages(make_character(), "Hello", [], [], "en")
 
-    assert "本轮请使用英文自然回复" in prompt
+    assert "本轮请使用英文自然回复" in system["content"]
+    assert rest == [{"role": "user", "content": "Hello"}]  # no greeting in Chinese
 
 
 @pytest.mark.parametrize("language", list(LOCALES))
