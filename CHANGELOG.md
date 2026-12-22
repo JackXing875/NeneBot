@@ -16,6 +16,7 @@ Characters are swappable. Everything that makes a character lives in one directo
 
 ### Fixed
 
+- The model did not know the character's greeting, so a reply to it ("same here") made no sense to it.
 - A reply language the user asked for was forgotten after the next message.
 - Nene's sample filter missed some explicit lines. They are now left out of the index, along with replies that are only sounds or punctuation.
 - In the web UI, scrolled messages were hidden behind the name tag.

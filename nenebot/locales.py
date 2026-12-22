@@ -16,7 +16,8 @@ _MULTILINGUAL_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-
 
 @dataclass(frozen=True)
 class Locale:
-    # System prompt, assembled in services/prompt.py
+    # Prompt, assembled in services/prompt.py
+    conversation_start: str
     rules_title: str
     rules: tuple[str, ...]
     persona_title: str
@@ -47,6 +48,7 @@ class Locale:
 
 LOCALES: dict[Language, Locale] = {
     "zh": Locale(
+        conversation_start="（对话开始）",
         rules_title="【行为约束】",
         rules=(
             "始终保持角色，不要跳出角色，不要自称 AI 或助手",
@@ -84,6 +86,7 @@ LOCALES: dict[Language, Locale] = {
         telegram_unknown="暂时不支持这个命令，发送 /help 可以查看可用命令。",
     ),
     "en": Locale(
+        conversation_start="(The conversation starts.)",
         rules_title="[Rules]",
         rules=(
             "Always stay in character. Never call yourself an AI or an assistant.",
@@ -127,6 +130,7 @@ LOCALES: dict[Language, Locale] = {
         telegram_unknown="I don't know this command. Send /help to see what is available.",
     ),
     "ja": Locale(
+        conversation_start="（会話が始まる）",
         rules_title="【行動ルール】",
         rules=(
             "常に役を保ち、役から外れないこと。AIやアシスタントだと名乗らない",
