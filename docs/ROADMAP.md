@@ -41,7 +41,7 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 - **目标用户**：想为喜欢的角色做聊天机器人的同人作者和开发者；学习 RAG 角色扮演的学生；需要私有部署的小社群（Telegram 群、个人网站）。
 - **差异化**：SillyTavern 之类的工具是聊天客户端（角色卡 + 提示词）。NeneBot 的特色是服务端：**检索真实台词作为语气参考 + 意图重排 + 语料工具链 + 一条命令部署的 HTTP API**。不做大而全的客户端。
-- **非目标**：多租户 SaaS、管理后台、可观测性平台、模型微调平台。`data/prompts.yaml` 中的群聊多智能体设想可以记录在 ideas 中，但不进入核心。
+- **非目标**：多租户 SaaS、管理后台、可观测性平台、模型微调平台。群聊多智能体的设想记录在 [`docs/ideas/`](ideas/group-chat-agent.yaml)，不进入核心。
 - **命名**：NeneBot 有辨识度，可以保留，副标题改为「character chat engine」。如果将来彻底通用化，可以在 1.0 时再考虑改名，不是必须。
 
 考虑过的其他方向：
@@ -56,8 +56,8 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 **决定：宁宁的数据与美术移出仓库。** 宁宁仍是参考角色，以下两份作者自己写的内容保留：
 
-- 设定卡：`nenebot/services/rag_pipeline.py` 中的 `_CHARACTER_CARD`
-- 人设资料：`data/persona/nene.md`
+- 设定卡：[`characters/nene/character.yaml`](../characters/nene/character.yaml)
+- 人设资料：[`characters/nene/persona.md`](../characters/nene/persona.md)
 
 **已移出的内容**：
 
@@ -72,7 +72,7 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 **没有数据时的行为**：后端只根据设定卡回复，且不加载向量模型；网页显示渐变背景，并隐藏立绘。
 
-**怎么加入自己的数据**：[data/README.md](../data/README.md) 说明了样本格式，以及如何用 `scripts/` 中的脚本从自己的游戏生成样本。
+**怎么加入自己的数据**：[角色包说明](characters_ch.md#参考角色宁宁)介绍了样本格式，以及如何用 `scripts/` 中的脚本从自己的游戏生成样本。
 
 **git 历史**：暂不处理。这些文件仍在历史提交中。要彻底移除，需要用 `git filter-repo` 重写历史并强制推送，这会影响所有 fork 与本地克隆，到时再确认。
 
@@ -125,27 +125,19 @@ NeneBot 最初是一个「绫地宁宁主题聊天机器人」。之后陆续叠
 
 ### 阶段 2：角色可替换（v0.9）——核心价值
 
-- [ ] 轻量的「角色包」目录格式，用 `CHARACTER=<id>` 选择，索引按角色分开存放：
-
-  ```text
-  characters/<id>/
-    character.yaml   名称、称呼对象、设定卡、规则、默认语言、问候语
-    samples.jsonl    台词样本（ChatML JSONL）
-    persona.md       可选：补充资料
-    assets/          可选：立绘、背景
-  ```
-
-- [ ] 把 `_CHARACTER_CARD`、`nene.md` 的解析规则、宁宁专属的重排关键词（魔女、超自研等）从代码移到角色包；通用的重排逻辑（标签重叠、低信号惩罚）留在引擎里。
-- [ ] 前端通过 `/v1/character` 获取名字、立绘、问候语，不再写死宁宁。
+- [x] 轻量的「角色包」目录格式，用 `CHARACTER=<id>` 选择，索引按角色分开存放。格式见[角色包说明](characters_ch.md)。
+- [x] 把设定卡、人设资料的解析规则、宁宁专属的重排关键词（魔女、超自研等）从代码移到角色包；通用的重排逻辑留在引擎里。
+- [x] 前端通过 `/v1/character` 获取名字、立绘、问候语，不再写死宁宁；引擎自己的文案支持中、英、日三种语言。
+- [x] 评测面向任意角色：测试消息写在角色包的 `evals.yaml` 里，用 `nenebot evaluate` 运行。
 - [ ] 内置一个原创示例角色，并写一篇「从零制作一个角色」教程。
 - [ ] README 加上演示截图或 GIF（使用这个原创角色）。
-- [ ] 语料工具（extract / build / promote / evaluate）改为面向任意角色包，目前都写死了宁宁。
+- [ ] 语料工具（extract / build / promote）改为面向任意角色包，目前都写死了宁宁。
 
 ### 阶段 3：对话质量（持续进行）
 
 - [ ] **语言判断**：`language_mode` 按子串匹配，「我英语不好」会被判定为要求英文并永久保存，「你会说日语吗」会切到日文。改为识别明确的切换指令，并允许随时切回。
 - [ ] **检索阈值**：当没有样本超过 `MATCH_THRESHOLD` 时，现在仍会用最接近的样本作语气参考。做成可配置（`nearest` / `none`），并用评测比较效果。
-- [ ] **评测**：把 `nenebot/evaluation` 的基准用例扩展为每个角色包可附带的 `evals.yaml`；在 CI 中运行不调用 LLM 的离线检索评测。
+- [ ] **评测**：扩充 `evals.yaml` 的用例；在 CI 中对原创示例角色运行不调用 LLM 的离线检索评测。
 - [ ] **长对话**：按 token 截断历史，可选摘要记忆。
 - [ ] **模型默认值**：Claude 默认模型目前是 `claude-haiku-4-5-20251001`。Claude 5.x（如 `claude-haiku-5-5`、`claude-sonnet-5-5`）默认开启思考，思考的 token 计入 `max_tokens`，现在的 512 不够用；升级前要同时调整 `max_tokens` 和 effort，并实测效果。
 - [ ] Claude 提示词缓存：设定卡较长时可明显降低成本。

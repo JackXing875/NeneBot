@@ -18,27 +18,28 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square" alt="License"></a>
 </p>
 
-[**中文文档**](README_ch.md) · [Quick start](#quick-start) · [API](#http-api) · [Customizing](#customizing-the-character) · [Roadmap](docs/ROADMAP.md)
+[**中文文档**](README_ch.md) · [Quick start](#quick-start) · [API](#http-api) · [Characters](docs/characters.md) · [Roadmap](docs/ROADMAP.md)
 
 </div>
 
 ---
 
-NeneBot gives a character a voice. You provide a character card and, optionally, **dialogue samples**. For each message, NeneBot embeds it (`BAAI/bge-small-zh-v1.5`), finds the closest sample lines with FAISS, reranks them by intent and passes them to the LLM as tone references. It runs on your own machine or server, with the LLM of your choice.
+NeneBot gives a character a voice. A character is a directory: a card that says who they are and, optionally, **dialogue samples** that show how they talk, and art. For each message, NeneBot finds the closest samples with FAISS, reranks them by intent and passes them to the LLM as tone references. It runs on your own machine or server, with the LLM of your choice.
 
-The reference character is Ayachi Nene from *Sanoba Witch*. Making characters swappable without code changes is the next milestone on the [roadmap](docs/ROADMAP.md).
+The reference character is Ayachi Nene from *Sanoba Witch*. Making [your own character](#characters) takes one short YAML file and no code.
 
 > [!NOTE]
-> This repository contains no scripts, dialogue, sprites or backgrounds from the game. Out of the box NeneBot replies from the character card alone. [data/README.md](data/README.md) explains how to add dialogue samples and art you have the right to use.
+> This repository contains no scripts, dialogue, sprites or backgrounds from the game. Out of the box Nene replies from her character card alone. The [character guide](docs/characters.md#nene-the-reference-character) explains how to add dialogue samples and art you have the right to use.
 
 ## Features
 
+- **Swappable characters**: card, samples, art and greeting live in one directory per character, selected with `CHARACTER`.
 - **Pluggable LLMs**: local [Ollama](https://ollama.com), Claude, DeepSeek or any OpenAI-compatible API, selected with `LLM_PROVIDER`.
 - **Retrieval for tone**: cosine search over your dialogue samples plus intent-aware reranking; the index is built automatically on first start. Without samples, the embedding model is not even loaded.
 - **Streaming chat**: server-sent events, so replies appear as they are generated.
 - **Multi-turn memory** per session, in memory or in Redis.
 - **Reply language** follows the user (Chinese, English, Japanese) and can be switched on request.
-- **Web UI** (Vue 3 + Vite + Tailwind) served by the same process in production.
+- **Web UI** (Vue 3 + Vite + Tailwind) in the character's language, served by the same process in production.
 - **Telegram bot** via long polling or webhook.
 - **Small ops surface**: one `/health` endpoint, JSON logs with request ids, optional bearer tokens, per-IP rate limiting.
 
@@ -68,7 +69,7 @@ LLM_MODEL_NAME=qwen2.5
 # ANTHROPIC_API_KEY=...
 ```
 
-> Without dialogue samples the server starts in seconds and replies from the character card alone. Once `data/raw/train.jsonl` exists ([data/README.md](data/README.md)), the next start downloads the embedding model (about 100 MB) and builds the vector index in `vector_store/`. This takes a minute or two; later starts reuse the index.
+> Without dialogue samples the server starts in seconds and replies from the character card alone. Once the character has [samples](docs/characters.md#dialogue-samples), the next start downloads the embedding model (about 100 MB, or 500 MB for English and Japanese characters) and builds the vector index in `vector_store/`. This takes a minute or two; later starts reuse the index.
 
 ### Linux / macOS
 
@@ -111,11 +112,11 @@ nenebot serve           # http://localhost:8000 (UI), /docs (API)
 docker compose -f deploy/docker_compose.yml up --build    # http://localhost:8000
 ```
 
-Sessions are stored in Redis; the index and the model cache live in named volumes. The image includes your local dialogue samples and character art, if you have any, so keep it private.
+Sessions are stored in Redis; the index and the model cache live in named volumes. `characters/` is mounted from your checkout, so a changed character only needs a restart. The image also contains a copy of it, with any samples and art you added, so keep the image private.
 
 ### Railway
 
-Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plus the matching API key. `railway.toml` builds the UI, starts the server and uses `/health` as the health check. Set `API_AUTH_TOKENS` before sharing the URL. A deployment from the public repository has no dialogue samples; see [data/README.md](data/README.md#deployments).
+Fork the repository, create a Railway service from it and set `LLM_PROVIDER` plus the matching API key. `railway.toml` builds the UI, starts the server and uses `/health` as the health check. Set `API_AUTH_TOKENS` before sharing the URL. A deployment from the public repository has no dialogue samples; see [Sharing and deployment](docs/characters.md#sharing-and-deployment).
 
 ### Telegram
 
@@ -133,7 +134,9 @@ Commands: `/start`, `/help`, `/reset` (forget this chat), `/model`. For webhook 
 nenebot serve        API server (also serves frontend/dist if built); --reload for development
 nenebot dev          API server + Vite dev server (starts Ollama if needed)
 nenebot telegram     Telegram bot, long polling
-nenebot build-index  Rebuild the vector index from DATA_PATH
+nenebot characters   List the characters and check their files
+nenebot evaluate     Test the character with its evals.yaml; --live also asks the LLM
+nenebot build-index  Rebuild the character's vector index
 ```
 
 Run them in the activated virtualenv, or prefix them with `uv run`. `python -m nenebot` works the same way.
@@ -144,12 +147,12 @@ All settings are environment variables (or `.env`); see [`.env.example`](.env.ex
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
+| `CHARACTER` | `nene` | The character to run: the name of a directory in `characters/` |
 | `LLM_PROVIDER` | `ollama` | `ollama`, `claude`, `deepseek` or `openai` |
 | `LLM_TIMEOUT_SECONDS` | `120` | Give up when the provider sends nothing for this long |
-| `API_AUTH_TOKENS` | empty | Comma-separated bearer tokens; empty leaves `/v1` open |
-| `API_RATE_LIMIT_COUNT` / `_WINDOW_SECONDS` | `20` / `60` | Requests per client IP on `/v1` (0 disables) |
+| `API_AUTH_TOKENS` | empty | Comma-separated bearer tokens; empty leaves the chat API open |
+| `API_RATE_LIMIT_COUNT` / `_WINDOW_SECONDS` | `20` / `60` | Chat requests per client IP (0 disables) |
 | `MATCH_THRESHOLD` | `0.55` | Cosine similarity a sample needs to count as a close match |
-| `DATA_PATH` | `data/raw/train.jsonl` | Dialogue samples to index; optional ([data/README.md](data/README.md)) |
 | `SESSION_BACKEND` | `memory` | `memory` or `redis` (`REDIS_URL`) |
 | `CORS_ALLOW_ORIGINS` | `*` | Allowed browser origins |
 
@@ -161,7 +164,8 @@ Interactive docs: `http://localhost:8000/docs`.
 | --- | --- |
 | `POST /v1/chat` | `{"query": "...", "session_id": "...", "top_k": 3}` → `{"reply", "session_id", "references"}` |
 | `POST /v1/chat/stream` | Same request, answered as server-sent events (below) |
-| `GET /health` | Status, model, index size and session backend; `503` if the session backend is unreachable |
+| `GET /v1/character` | Name, language, greeting, art and messages of the character, for user interfaces; needs no token |
+| `GET /health` | Status, character, model, index size and session backend; `503` if the session backend is unreachable |
 
 Stream events, in order:
 
@@ -172,39 +176,48 @@ data: {"type": "error", "message": "..."}          (only if generation failed)
 data: {"type": "done"}
 ```
 
-Omit `session_id` to start a conversation and send back the one you receive to continue it. When `API_AUTH_TOKENS` is set, `/v1` requires `Authorization: Bearer <token>` or `X-API-Key: <token>` (the web UI asks for the token once and remembers it). Errors share one shape, and every response carries an `X-Request-ID` header that also appears in the logs:
+Omit `session_id` to start a conversation and send back the one you receive to continue it. When `API_AUTH_TOKENS` is set, `/v1/chat` requires `Authorization: Bearer <token>` or `X-API-Key: <token>` (the web UI asks for the token once and remembers it). Errors share one shape, and every response carries an `X-Request-ID` header that also appears in the logs:
 
 ```json
 {"error": {"code": "rate_limited", "message": "Too many requests.", "status_code": 429}, "request_id": "..."}
 ```
 
-## Customizing the character
+## Characters
 
-| What | Where |
-| --- | --- |
-| Persona and rules | `_CHARACTER_CARD` in [`nenebot/services/rag_pipeline.py`](nenebot/services/rag_pipeline.py) |
-| Extra persona notes | [`data/persona/nene.md`](data/persona/nene.md) |
-| Dialogue samples | `data/raw/train.jsonl` (JSONL, not tracked by git), then `nenebot build-index` |
-| Sprite and background | `frontend/public/nene_sprite.png` and `bg_room.png` (not tracked by git) |
+A character is a directory in `characters/`. Only `character.yaml` is required:
 
-[data/README.md](data/README.md) describes the sample format and the scripts in `scripts/` that build samples from your own copy of the game. Making characters swappable without code changes is the next step on the [roadmap](docs/ROADMAP.md).
+```yaml
+# characters/momo/character.yaml
+name: Momo
+language: en
+greeting: Oh, you came!
+card: |
+  You are Momo, a baker who opens her shop at five in the morning.
+  You are cheerful, talk fast and turn most topics into bread.
+  Keep replies to one to three sentences.
+```
+
+Set `CHARACTER=momo` in `.env` and run `nenebot dev`: the prompt, the web UI and the Telegram bot now use Momo. Dialogue samples, background notes, art and tests are optional. The [character guide](docs/characters.md) covers all of them, and how to build samples for Nene from your own copy of the game.
 
 ## Project layout
 
 ```text
+characters/             one directory per character; Nene is the reference
 nenebot/
   main.py               FastAPI app: chat API, /health, Telegram webhook, web UI
-  cli.py                serve | dev | telegram | build-index
+  cli.py                the `nenebot` command
+  character.py          loads and checks a character
+  locales.py            the engine's own texts in Chinese, English and Japanese
+  evaluation.py         checks behind `nenebot evaluate`
   runtime.py            builds the shared services
   api/                  routes and request/response models
   core/                 settings, logging, errors, auth, HTTP middleware
   infrastructure/       FAISS store; Ollama, Claude and OpenAI-compatible clients
-  services/             RAG pipeline, chat turn, sessions, reply language, index builder
+  services/             retrieval, prompt, chat turn, sessions, reply language
   adapters/telegram.py  Telegram bot
-  evaluation/           offline quality checks for the Nene dataset
 frontend/               Vue 3 web UI
-data/                   persona notes; your dialogue samples go in data/raw/
 deploy/                 Dockerfile and Docker Compose
+docs/                   character guide and roadmap
 scripts/                setup/run helpers and dataset tools
 tests/
 ```
@@ -237,7 +250,7 @@ No. The page needs the API. Use `nenebot dev` (UI on port 5173) or build the UI 
 <details>
 <summary><b>Where are Nene's lines and sprite?</b></summary>
 
-They belong to Yuzusoft and are not distributed with this repository. Without them NeneBot replies from the character card alone and the web UI shows a plain background. See [data/README.md](data/README.md) to add samples and art you have the right to use.
+They belong to Yuzusoft and are not distributed with this repository. Without them Nene replies from her character card alone and the web UI shows a plain background. The [character guide](docs/characters.md#nene-the-reference-character) explains how to add samples and art you have the right to use.
 </details>
 
 <details>
