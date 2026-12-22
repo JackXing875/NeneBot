@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import shutil
 import subprocess
 import sys
@@ -219,7 +220,7 @@ def run_dev(args: argparse.Namespace) -> int:
         raise RuntimeError("Frontend dependencies are missing. Run `npm ci` in frontend/ first.")
 
     probe_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
-    health_url = f"http://{probe_host}:{args.port}/health"
+    api_url = f"http://{probe_host}:{args.port}"
     children: list[subprocess.Popen[bytes]] = []
     try:
         if not args.skip_ollama_check:
@@ -230,12 +231,14 @@ def run_dev(args: argparse.Namespace) -> int:
         )
         children.append(backend)
         frontend = subprocess.Popen(
-            build_frontend_command(port=args.frontend_port), cwd=frontend_dir
+            build_frontend_command(port=args.frontend_port),
+            cwd=frontend_dir,
+            env={**os.environ, "API_URL": api_url},
         )
         children.append(frontend)
 
         deadline = time.monotonic() + args.boot_timeout
-        while not url_responds(health_url, timeout=1):
+        while not url_responds(f"{api_url}/health", timeout=1):
             if backend.poll() is not None:
                 return backend.returncode or 1
             if time.monotonic() > deadline:
