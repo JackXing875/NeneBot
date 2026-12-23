@@ -203,3 +203,4 @@ cp -r characters/guyu/assets characters/my-guyu/
 | 反复说同一句话 | 给同一种场合多写几条不同的样本 |
 | 用错了样本 | 用 `nenebot evaluate` 查看检索结果，再调整样本里用户的话，或者加一个意图 |
 | 聊久了就走样 | 换一个更大的模型：设定不变，效果差别可能很大 |
+| 忘了前面说过的话 | 调大 `LLM_CONTEXT_TOKENS`，或者把设定卡写短 |

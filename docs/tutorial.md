@@ -204,3 +204,4 @@ For committing a character to git and deploying it with Docker or Railway, see [
 | Repeats the same sentence | Write several different samples for that situation |
 | Uses the wrong sample | Look at what `nenebot evaluate` finds, then change the user's side of the samples or add an intent |
 | Drifts in long conversations | Use a larger model: with the same character, the difference can be big |
+| Forgets what was said earlier | Raise `LLM_CONTEXT_TOKENS`, or shorten the card |
