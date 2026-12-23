@@ -8,6 +8,8 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from nenebot.locales import Language
+
 ChatMessage = dict[str, str]
 
 
@@ -25,11 +27,11 @@ class SessionStore(Protocol):
     def add_turn(self, session_id: str, user_msg: str, assistant_msg: str) -> None:
         """Append one user message and the assistant's reply."""
 
-    def get_preferred_language(self, session_id: str) -> str | None:
-        """Return the reply language chosen for the session, if any."""
+    def get_preferred_language(self, session_id: str) -> Language | None:
+        """Return the reply language the user has asked for, if any."""
 
-    def set_preferred_language(self, session_id: str, language: str | None) -> None:
-        """Store or clear the session's reply language."""
+    def set_preferred_language(self, session_id: str, language: Language) -> None:
+        """Remember the reply language the user has asked for."""
 
     def clear(self, session_id: str) -> None:
         """Forget the session."""
@@ -41,7 +43,7 @@ class SessionStore(Protocol):
 @dataclass
 class _Session:
     history: list[ChatMessage] = field(default_factory=list)
-    language: str | None = None
+    language: Language | None = None
 
 
 class InMemorySessionStore:
@@ -78,12 +80,12 @@ class InMemorySessionStore:
             session.history.append({"role": "assistant", "content": assistant_msg})
             session.history = session.history[-self.max_history :]
 
-    def get_preferred_language(self, session_id: str) -> str | None:
+    def get_preferred_language(self, session_id: str) -> Language | None:
         with self._lock:
             session = self._sessions.get(session_id)
             return session.language if session else None
 
-    def set_preferred_language(self, session_id: str, language: str | None) -> None:
+    def set_preferred_language(self, session_id: str, language: Language) -> None:
         with self._lock:
             self._touch(session_id).language = language
 

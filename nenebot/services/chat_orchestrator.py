@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from nenebot.infrastructure.llm_base import BaseLLMClient
+from nenebot.locales import Language
 from nenebot.services.language_mode import resolve_reply_language
 from nenebot.services.rag_pipeline import RAGPipeline
 from nenebot.services.session_store import SessionStore
@@ -22,7 +23,7 @@ class PreparedChatTurn:
     session_id: str
     contexts: list[dict[str, Any]]
     messages: list[dict[str, str]]
-    response_language: str
+    response_language: Language
 
 
 @dataclass
@@ -44,21 +45,21 @@ def prepare_chat_turn(
     """Blocking (embedding + session I/O): run it in a worker thread from async code."""
     session_id = sessions.get_or_create(session_id)
     history = sessions.get_history(session_id)
-    stored_language = sessions.get_preferred_language(session_id)
-    language = resolve_reply_language(
-        query, default=rag.character.language, stored_preference=stored_language
+    language, requested = resolve_reply_language(
+        query,
+        default=rag.character.language,
+        stored_preference=sessions.get_preferred_language(session_id),
+        history=history,
     )
-    if language.persist_language:
-        sessions.set_preferred_language(session_id, language.persist_language)
+    if requested:
+        sessions.set_preferred_language(session_id, language)
 
-    messages, contexts = rag.process_query(
-        query, top_k, history, response_language=language.response_language
-    )
+    messages, contexts = rag.process_query(query, top_k, history, response_language=language)
     return PreparedChatTurn(
         session_id=session_id,
         contexts=contexts,
         messages=messages,
-        response_language=language.response_language,
+        response_language=language,
     )
 
 

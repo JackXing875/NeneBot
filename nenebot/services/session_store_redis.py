@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import uuid
+from typing import cast
 
 from redis import Redis
 
+from nenebot.locales import Language
 from nenebot.services.session_store import ChatMessage
 
 
@@ -32,7 +34,7 @@ class RedisSessionStore:
         )
         self.character_id = character_id
         self.max_history = max_history
-        self.ttl_seconds = ttl_seconds
+        self.ttl = ttl_seconds if ttl_seconds > 0 else None  # None: keep them forever
 
     def get_or_create(self, session_id: str | None) -> str:
         return session_id if session_id else str(uuid.uuid4())
@@ -54,22 +56,16 @@ class RedisSessionStore:
         )
         if len(history) > self.max_history:
             history = history[-self.max_history :]
-        self.client.set(self._key(session_id), json.dumps(history, ensure_ascii=False))
-        if self.ttl_seconds > 0:
-            self.client.expire(self._key(session_id), self.ttl_seconds)
+        value = json.dumps(history, ensure_ascii=False)
+        self.client.set(self._key(session_id), value, ex=self.ttl)
+        if self.ttl:  # the language has to live as long as the conversation
+            self.client.expire(self._language_key(session_id), self.ttl)
 
-    def get_preferred_language(self, session_id: str) -> str | None:
-        language = self.client.get(self._language_key(session_id))
-        return language if isinstance(language, str) and language else None
+    def get_preferred_language(self, session_id: str) -> Language | None:
+        return cast(Language | None, self.client.get(self._language_key(session_id)))
 
-    def set_preferred_language(self, session_id: str, language: str | None) -> None:
-        key = self._language_key(session_id)
-        if language is None:
-            self.client.delete(key)
-            return
-        self.client.set(key, language)
-        if self.ttl_seconds > 0:
-            self.client.expire(key, self.ttl_seconds)
+    def set_preferred_language(self, session_id: str, language: Language) -> None:
+        self.client.set(self._language_key(session_id), language, ex=self.ttl)
 
     def clear(self, session_id: str) -> None:
         self.client.delete(self._key(session_id))

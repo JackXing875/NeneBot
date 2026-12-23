@@ -57,6 +57,17 @@ def test_redis_session_store_persists_and_clears() -> None:
     assert store.get_preferred_language(session_id) is None
 
 
+def test_redis_session_store_keeps_the_language_as_long_as_the_conversation() -> None:
+    client = fakeredis.FakeRedis(decode_responses=True)
+    store = RedisSessionStore("redis://unused", "momo", ttl_seconds=60, client=client)
+    store.set_preferred_language("s", "en")
+    client.expire("nenebot:momo:session-lang:s", 1)
+
+    store.add_turn("s", "hello", "world")
+
+    assert client.ttl("nenebot:momo:session-lang:s") == 60
+
+
 def test_in_memory_session_store_evicts_least_recently_used_sessions() -> None:
     store = InMemorySessionStore(max_history=4, max_sessions=2)
     store.add_turn("a", "u", "a")
