@@ -14,7 +14,7 @@ CASES = [EvalCase(message="你喜欢吃什么", expect=["拉面", "咖喱"])]
 
 def reply_problems(make_character, reply: str) -> list[str]:
     rag = FakeRAGPipeline(make_character())
-    [check] = asyncio.run(check_replies(rag, FakeLLMClient([reply]), CASES))  # type: ignore[arg-type]
+    [check] = asyncio.run(check_replies(rag, FakeLLMClient([reply]), CASES))
     assert check.reply == reply
     return check.problems
 
@@ -35,8 +35,8 @@ def test_cases_are_read_from_the_pack(make_character) -> None:
 def test_check_samples_looks_at_the_best_sample(make_character) -> None:
     rag = FakeRAGPipeline(make_character())
 
-    [found] = check_samples(rag, CASES)  # type: ignore[arg-type]
-    [missed] = check_samples(rag, [EvalCase(message="?", expect=["咖喱"])])  # type: ignore[arg-type]
+    [found] = check_samples(rag, CASES)
+    [missed] = check_samples(rag, [EvalCase(message="?", expect=["咖喱"])])
 
     assert (found.reply, found.problems) == ("我喜欢拉面……", [])
     assert missed.problems == ["expected one of: 咖喱"]
@@ -49,6 +49,7 @@ def test_check_samples_looks_at_the_best_sample(make_character) -> None:
         ("面包。", "expected one of"),
         ("作为一个AI，我没法吃拉面。", "speaks as an AI"),
         ("我喜欢：\n1. 拉面\n2. 咖喱", "document"),
+        ("I like 拉面, how about you?", "wrong language"),
     ],
 )
 def test_check_replies_notices_replies_that_break_character(make_character, reply, problem) -> None:
@@ -58,6 +59,15 @@ def test_check_replies_notices_replies_that_break_character(make_character, repl
         assert problems == []
     else:
         assert len(problems) == 1 and problem in problems[0]
+
+
+def test_a_failed_request_does_not_stop_the_evaluation(make_character) -> None:
+    rag = FakeRAGPipeline(make_character())
+    llm = FakeLLMClient([], fail_with=RuntimeError("declined"))
+
+    checks = asyncio.run(check_replies(rag, llm, CASES * 2))
+
+    assert [check.problems for check in checks] == [["no reply: declined"]] * 2
 
 
 def test_evaluate_command_reports_replies(make_character, monkeypatch, capsys) -> None:

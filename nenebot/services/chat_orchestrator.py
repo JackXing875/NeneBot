@@ -29,11 +29,8 @@ class PreparedChatTurn:
 
 
 @dataclass
-class ChatTurnResult:
+class ChatTurnResult(PreparedChatTurn):
     reply: str
-    session_id: str
-    contexts: list[dict[str, Any]]
-    messages: list[dict[str, str]]
 
 
 def prepare_chat_turn(
@@ -96,9 +93,4 @@ async def generate_chat_turn(
     await asyncio.to_thread(
         sessions.add_turn, prepared.session_id, query, reply, replace=prepared.replace
     )
-    return ChatTurnResult(
-        reply=reply,
-        session_id=prepared.session_id,
-        contexts=prepared.contexts,
-        messages=prepared.messages,
-    )
+    return ChatTurnResult(**vars(prepared), reply=reply)
