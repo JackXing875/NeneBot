@@ -22,12 +22,13 @@ class Locale:
     rules: tuple[str, ...]
     persona_title: str
     persona_note: str
-    language_title: str
-    language_note: str
-    language_names: dict[str, str]
     samples_title: str
     sample: str
-    no_samples: str
+    message_title: str
+    language_title: str
+    other_language: str  # the reply is not in the language of the prompt
+    language_names: dict[str, str]
+    reply_in_this_language: str
 
     # Finds samples in this language; EMBEDDING_MODEL_NAME overrides it
     embedding_model: str
@@ -57,18 +58,20 @@ LOCALES: dict[Language, Locale] = {
             "样本与当前话题无关时，忽略它的内容，只保留{name}的性格与口吻",
             "样本与角色设定冲突时，以角色设定为准",
             "不要编造设定里没有的身份、经历等事实；拿不准时宁可少说，也不要说错",
+            "说话自然，不要有翻译腔，也不要堆砌敬语或书面语",
         ),
         persona_title="【角色补充参考】",
         persona_note=(
             "以下资料只用来稳定{name}的语气、反应和禁忌。"
             "不要逐条复述，也不要把回复写成人物简介或设定说明。"
         ),
-        language_title="【回复语言】",
-        language_note="本轮请使用{language}自然回复，不要有翻译腔，也不要堆砌敬语或书面语。",
-        language_names={"zh": "中文", "en": "英文", "ja": "日文"},
         samples_title="【参考样本】",
         sample="样本{n}（相似度 {score:.2f}）：{user}说「{query}」→ {name}回「{reply}」",
-        no_samples="（没有相关样本，请根据性格自由发挥）",
+        message_title="【用户消息】",
+        language_title="【回复语言】",
+        other_language="样本和设定是中文的，但这一轮只能用{language}回复。",
+        language_names={"zh": "中文", "en": "英文", "ja": "日文"},
+        reply_in_this_language="请用中文回复。",
         embedding_model="BAAI/bge-small-zh-v1.5",
         user_name="用户",
         error="（{name}的思绪突然断开了……）",
@@ -97,20 +100,22 @@ LOCALES: dict[Language, Locale] = {
             "If a sample contradicts your profile, follow the profile.",
             "Do not invent facts about yourself that the profile does not give. When unsure, "
             "say less rather than something wrong.",
+            "Talk naturally. Avoid phrasing that sounds translated or stiff.",
         ),
         persona_title="[Background notes]",
         persona_note=(
             "These notes keep {name}'s tone, reactions and limits consistent. Do not repeat them "
             "point by point, and do not turn a reply into a character profile."
         ),
-        language_title="[Reply language]",
-        language_note=(
-            "Reply in natural {language} this time. Avoid phrasing that sounds translated or stiff."
-        ),
-        language_names={"zh": "Chinese", "en": "English", "ja": "Japanese"},
         samples_title="[Reference samples]",
         sample='Sample {n} (similarity {score:.2f}): {user}: "{query}" -> {name}: "{reply}"',
-        no_samples="(No related samples. Improvise in character.)",
+        message_title="[User's message]",
+        language_title="[Reply language]",
+        other_language=(
+            "The samples and your profile are in English, but this time reply in {language} only."
+        ),
+        language_names={"zh": "Chinese", "en": "English", "ja": "Japanese"},
+        reply_in_this_language="Reply in English.",
         embedding_model=_MULTILINGUAL_MODEL,
         user_name="User",
         error="({name} lost the thread for a moment...)",
@@ -139,18 +144,20 @@ LOCALES: dict[Language, Locale] = {
             "サンプルが今の話題と関係ないときは内容を無視し、{name}の性格と口調だけを保つ",
             "サンプルと設定が食い違うときは、設定を優先する",
             "設定にない身分や経歴を作らない。自信がないときは、間違えるより控えめに話す",
+            "自然に話す。翻訳調や、過度に堅い表現は避ける",
         ),
         persona_title="【補足資料】",
         persona_note=(
             "以下の資料は{name}の口調・反応・禁止事項を安定させるためのもの。"
             "一つずつ復唱したり、返事を人物紹介のようにしたりしないこと。"
         ),
-        language_title="【返答の言語】",
-        language_note="今回は自然な{language}で返答すること。翻訳調や、過度に堅い表現は避ける。",
-        language_names={"zh": "中国語", "en": "英語", "ja": "日本語"},
         samples_title="【参考サンプル】",
         sample="サンプル{n}（類似度 {score:.2f}）：{user}「{query}」→ {name}「{reply}」",
-        no_samples="（関連するサンプルなし。性格に沿って自由に答えること）",
+        message_title="【ユーザーのメッセージ】",
+        language_title="【返答の言語】",
+        other_language="サンプルと設定は日本語だが、今回は{language}だけで返答すること。",
+        language_names={"zh": "中国語", "en": "英語", "ja": "日本語"},
+        reply_in_this_language="日本語で返答すること。",
         embedding_model=_MULTILINGUAL_MODEL,
         user_name="ユーザー",
         error="（{name}の思考が途切れてしまった……）",

@@ -267,7 +267,7 @@ def run_checks(base_url: str, llm: FakeLLMServer, check_ui: bool) -> None:
     messages = llm.requests[-1].get("messages", [])
     expect(bool(messages) and messages[0].get("role") == "system", "no system prompt sent")
     expect(character["name"] in messages[0]["content"], "the system prompt lacks the character")
-    expect(messages[-1] == {"role": "user", "content": query}, f"last message: {messages[-1:]}")
+    expect(query in messages[-1]["content"], f"last message: {messages[-1:]}")
     passed("POST /v1/chat returns the model's reply")
 
     followup = "And what do you like?"

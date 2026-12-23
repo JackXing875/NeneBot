@@ -42,7 +42,7 @@ def test_without_samples_nothing_is_retrieved(make_character) -> None:
     messages, samples = pipeline.process_query("今天有点累", 3, [], "zh")
 
     assert samples == []
-    assert messages[-1] == {"role": "user", "content": "今天有点累"}
+    assert messages[-1] == {"role": "user", "content": "【用户消息】\n今天有点累"}
 
 
 def test_a_fitting_reply_beats_a_slightly_closer_message(best_reply) -> None:
