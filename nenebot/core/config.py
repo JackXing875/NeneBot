@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     llm_provider: LLMProvider = "ollama"
     llm_timeout_seconds: float = 120.0  # max wait for the next streamed chunk
     llm_max_retries: int = 2  # SDK-level retries for the cloud providers
+    llm_max_tokens: int = 2048  # upper limit for one reply, the model's thinking included
+    llm_context_tokens: int = 8192  # upper limit for prompt and reply together
 
     ollama_base_url: str = "http://127.0.0.1:11434"
     llm_model_name: str = "qwen2.5"
@@ -61,14 +63,12 @@ class Settings(BaseSettings):
     llm_top_p_ollama: float = 0.9
 
     anthropic_api_key: Optional[str] = None
-    claude_model_name: str = "claude-haiku-4-5-20251001"
-    llm_max_tokens_claude: int = 512
+    claude_model_name: str = "claude-haiku-5-5"
 
     openai_compat_api_key: Optional[str] = None
     openai_compat_base_url: str = "https://api.deepseek.com"
-    openai_compat_model: str = "deepseek-chat"
-    llm_temperature_openai: float = 0.7
-    llm_max_tokens_openai: int = 512
+    openai_compat_model: str = "deepseek-flash"
+    llm_temperature_openai: Optional[float] = None  # default: the server's
 
     # --- Retrieval ---
     embedding_model_name: Optional[str] = None  # default: by the character's language
