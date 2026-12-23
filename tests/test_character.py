@@ -102,7 +102,7 @@ def test_packs_in_the_repository_are_valid(character_id) -> None:
     character = load_character(character_id)
     matcher = IntentMatcher(character)
 
-    assert character.card in build_system_prompt(character, [], character.language)
+    assert character.card in build_system_prompt(character)
     if character.evals_path.is_file():
         assert load_cases(character)
     for name, intent in character.intents.items():

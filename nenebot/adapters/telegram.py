@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import textwrap
 import time
 from dataclasses import dataclass
 from secrets import compare_digest
@@ -19,6 +20,7 @@ from nenebot.services.chat_orchestrator import generate_chat_turn
 logger = logging.getLogger(__name__)
 
 _POLL_RETRY_SECONDS = 5
+_MAX_MESSAGE_LENGTH = 4000  # Telegram refuses more than 4096 characters
 
 
 @dataclass
@@ -37,16 +39,16 @@ class TelegramBotAPI:
     def __init__(self, token: str) -> None:
         self.base_url = f"https://api.telegram.org/bot{token}"
 
-    async def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
-        params: dict[str, Any] = {"timeout": timeout}
-        if offset is not None:
-            params["offset"] = offset
+    async def _call(self, method: str, payload: dict[str, Any], timeout: int = 30) -> Any:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(f"{self.base_url}/{method}", json=payload)
+        if not response.is_success:  # raise_for_status() would log the URL, and so the token
+            raise httpx.HTTPError(f"{method}: {response} {response.text}")
+        return response.json()["result"]
 
-        async with httpx.AsyncClient(timeout=timeout + 10) as client:
-            response = await client.get(f"{self.base_url}/getUpdates", params=params)
-            response.raise_for_status()
-            payload: dict[str, Any] = response.json()
-            return cast("list[dict[str, Any]]", payload.get("result", []))
+    async def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
+        payload = {"timeout": timeout} if offset is None else {"timeout": timeout, "offset": offset}
+        return cast("list[dict[str, Any]]", await self._call("getUpdates", payload, timeout + 10))
 
     async def send_message(
         self,
@@ -54,30 +56,20 @@ class TelegramBotAPI:
         text: str,
         reply_to_message_id: int | None = None,
     ) -> None:
-        payload: dict[str, Any] = {
-            "chat_id": chat_id,
-            "text": text,
-        }
+        payload: dict[str, Any] = {"chat_id": chat_id}
         if reply_to_message_id is not None:
             payload["reply_to_message_id"] = reply_to_message_id
-
-        async with httpx.AsyncClient(timeout=30) as client:
-            response = await client.post(f"{self.base_url}/sendMessage", json=payload)
-            response.raise_for_status()
+        for part in textwrap.wrap(text, _MAX_MESSAGE_LENGTH, replace_whitespace=False):
+            await self._call("sendMessage", {**payload, "text": part})
 
     async def set_webhook(self, url: str, secret_token: str | None = None) -> None:
-        payload: dict[str, Any] = {"url": url}
+        payload = {"url": url}
         if secret_token:
             payload["secret_token"] = secret_token
-
-        async with httpx.AsyncClient(timeout=30) as client:
-            response = await client.post(f"{self.base_url}/setWebhook", json=payload)
-            response.raise_for_status()
+        await self._call("setWebhook", payload)
 
     async def delete_webhook(self) -> None:
-        async with httpx.AsyncClient(timeout=30) as client:
-            response = await client.post(f"{self.base_url}/deleteWebhook", json={})
-            response.raise_for_status()
+        await self._call("deleteWebhook", {})
 
 
 class TelegramBotRunner:
@@ -93,31 +85,27 @@ class TelegramBotRunner:
         if message is None:
             return False
 
-        started = time.perf_counter()
-        command_reply = self._handle_command(message)
-        if command_reply is not None:
-            await self.api.send_message(
-                message.chat_id,
-                command_reply,
-                reply_to_message_id=message.message_id,
-            )
-            return True
+        reply = self._handle_command(message) or await self._chat(message)
+        await self.api.send_message(message.chat_id, reply, reply_to_message_id=message.message_id)
+        return True
 
-        result = await generate_chat_turn(
-            query=message.text,
-            session_id=message.session_id,
-            top_k=self.top_k,
-            rag=self.services.rag_pipeline,
-            llm=self.services.llm_client,
-            sessions=self.services.session_store,
-        )
-        await self.api.send_message(
-            message.chat_id,
-            result.reply,
-            reply_to_message_id=message.message_id,
-        )
+    async def _chat(self, message: TelegramMessage) -> str:
+        """Return the character's reply, or its error message if the LLM fails."""
+        started = time.perf_counter()
+        try:
+            result = await generate_chat_turn(
+                query=message.text,
+                session_id=message.session_id,
+                top_k=self.top_k,
+                rag=self.services.rag_pipeline,
+                llm=self.services.llm_client,
+                sessions=self.services.session_store,
+            )
+        except Exception:
+            logger.exception("telegram_chat_failed", extra={"session_id": message.session_id})
+            return self.services.character.messages.error
         logger.info(
-            "telegram_reply_sent",
+            "telegram_chat_completed",
             extra={
                 "query_length": len(message.text),
                 "retrieved_count": len(result.contexts),
@@ -125,7 +113,7 @@ class TelegramBotRunner:
                 "duration_ms": round((time.perf_counter() - started) * 1000, 1),
             },
         )
-        return True
+        return result.reply
 
     async def run_forever(self) -> None:
         """Start polling Telegram updates until interrupted."""

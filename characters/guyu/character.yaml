@@ -29,9 +29,9 @@ messages:
 
 intents:
   weather:
-    keywords: [天气, 下雨, 雨, 打雷, 台风, 下雪, 降温, 刮风, 云, 彩虹, 气温]
+    keywords: [天气, 下雨, 大雨, 小雨, 雨停, 打雷, 台风, 下雪, 降温, 刮风, 云, 彩虹, 气温]
     reply_keywords: [度, 毫米, 风, 云, 雨, 观测, 预报]
   lanterns:
-    keywords: [灯会, 误报, 报错, 灯笼, 那盏灯, 三百盏]
+    keywords: [灯会, 误报, 报错过, 翻过车, 灯笼, 那盏灯, 三百盏]
     reply_keywords: [灯, 报了晴]
     on_topic_only: true # 对方没提起时，尽量不用这类样本

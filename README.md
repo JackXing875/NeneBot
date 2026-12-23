@@ -41,8 +41,8 @@ The reference character is Ayachi Nene from *Sanoba Witch*. Making [your own cha
 - **Pluggable LLMs**: local [Ollama](https://ollama.com), Claude, DeepSeek or any OpenAI-compatible API, selected with `LLM_PROVIDER`.
 - **Retrieval for tone**: cosine search over your dialogue samples plus intent-aware reranking; the index is built automatically on first start. Without samples, the embedding model is not even loaded.
 - **Streaming chat**: server-sent events, so replies appear as they are generated.
-- **Multi-turn memory** per session, in memory or in Redis.
-- **Reply language** follows the user (Chinese, English, Japanese) and can be switched on request.
+- **Multi-turn memory**: as much of each conversation as fits into the model's context (`LLM_CONTEXT_TOKENS`), kept in memory or in Redis.
+- **Reply language** follows the user (Chinese, English, Japanese) and changes on request ("please answer in Japanese").
 - **Web UI** (Vue 3 + Vite + Tailwind) in the character's language, served by the same process in production.
 - **Telegram bot** via long polling or webhook.
 - **Small ops surface**: one `/health` endpoint, JSON logs with request ids, optional bearer tokens, per-IP rate limiting.
@@ -64,9 +64,14 @@ Choose a provider in `.env`:
 LLM_PROVIDER=ollama
 LLM_MODEL_NAME=qwen2.5
 
-# DeepSeek or another OpenAI-compatible API
+# DeepSeek
 # LLM_PROVIDER=deepseek
 # OPENAI_COMPAT_API_KEY=sk-...
+
+# Another OpenAI-compatible API, here LM Studio (OPENAI_COMPAT_API_KEY only if it needs a key)
+# LLM_PROVIDER=openai
+# OPENAI_COMPAT_BASE_URL=http://127.0.0.1:1234/v1
+# OPENAI_COMPAT_MODEL=...
 
 # Claude
 # LLM_PROVIDER=claude
@@ -154,7 +159,8 @@ All settings are environment variables (or `.env`); see [`.env.example`](.env.ex
 | --- | --- | --- |
 | `CHARACTER` | `nene` | The character to run: the name of a directory in `characters/` |
 | `LLM_PROVIDER` | `ollama` | `ollama`, `claude`, `deepseek` or `openai` |
-| `LLM_TIMEOUT_SECONDS` | `120` | Give up when the provider sends nothing for this long |
+| `LLM_CONTEXT_TOKENS` | `8192` for Ollama, `16384` for Claude and DeepSeek, `4096` for other servers | What the model reads and writes per message. More remembers longer conversations, but takes more memory (Ollama) or money (APIs). LM Studio, vLLM and similar servers have to be started with at least this context |
+| `LLM_TIMEOUT_SECONDS` | `300` | Give up when the provider sends nothing for this long |
 | `API_AUTH_TOKENS` | empty | Comma-separated bearer tokens; empty leaves the chat API open |
 | `API_RATE_LIMIT_COUNT` / `_WINDOW_SECONDS` | `20` / `60` | Chat requests per client IP (0 disables) |
 | `MATCH_THRESHOLD` | `0.55` | Cosine similarity a sample needs to count as a close match |
@@ -240,7 +246,7 @@ make test      # pytest
 make smoke     # start the app against a fake LLM and check the main endpoints
 ```
 
-CI runs the checks on Python 3.11 and 3.12, builds the frontend, runs the smoke test on a fresh checkout installed with pip, and builds and tests the Docker image. Dependencies live in `pyproject.toml`; after changing them, run `make lock` to update `uv.lock` and the pinned `requirements.txt`. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request and [CHANGELOG.md](CHANGELOG.md) for changes between versions.
+CI runs the checks on Python 3.11 and 3.12, builds the frontend, runs the smoke test and `nenebot evaluate` (for Guyu) on a fresh checkout installed with pip, and builds and tests the Docker image. Dependencies live in `pyproject.toml`; after changing them, run `make lock` to update `uv.lock` and the pinned `requirements.txt`. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request and [CHANGELOG.md](CHANGELOG.md) for changes between versions.
 
 ## FAQ
 

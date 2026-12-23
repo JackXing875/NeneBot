@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased
+
+Better conversations: the character remembers more, local models answer faster, and the language changes only when it should.
+
+### Added
+
+- `LLM_CONTEXT_TOKENS`: what the model reads and writes per message. The character remembers as much of the conversation as fits instead of the last 10 exchanges. In everyday chat that is about 40 to 80 with Ollama (default 8192, which the model is loaded with) and more than 100 with Claude and DeepSeek (16384). For other OpenAI-compatible servers the default is 4096, enough for 10 to 35, because many local ones refuse longer prompts. Long messages take more room. Of a very long one that no longer fits, the end is kept for a while.
+- `LLM_MAX_TOKENS` (default 2048): the limit for one reply, for every provider. A long conversation leaves this much of the context free, or a quarter of the context if that is less.
+- Prompt caching for Claude. Reading the character and the conversation so far again costs a tenth, if the next message comes within five minutes.
+- `nenebot evaluate --live` also notices replies in the wrong language, and goes on after a request that failed. CI checks Guyu's retrieval with the real embedding model.
+- Guyu has 28 more samples, for situations the first ones did not cover, such as a birthday, homesickness or a power cut.
+
+### Fixed
+
+- The reply language changed for good when a message only mentioned a language: "我英语不好" ("my English is bad") switched to English, "can you speak Japanese?" to Japanese. Now only a request does ("说日语", "英語で話して", or "please answer in Japanese", which used to do nothing), and "stop speaking English" switches back.
+- Short messages such as "ok" or an emoji made the character fall back to its own language in the middle of an English or Japanese conversation, and a kaomoji such as (´・ω・`) was taken for Japanese.
+- With Redis, a requested language was forgotten after `SESSION_TTL_SECONDS` (a day) even if the conversation went on.
+- The default DeepSeek model, `deepseek-chat`, was announced to be switched off in July 2026.
+- An empty reply (for example, because a model used up its limit with thinking) was stored in the conversation, and Claude rejected every message after it. It is an error now, and so is a reply that the provider refuses or breaks off.
+- If `OPENAI_COMPAT_API_KEY` was not set, `OPENAI_API_KEY` from the environment was sent to the configured server, which is DeepSeek by default. It is not used any more, and local servers need no key. When the key for DeepSeek or OpenAI is missing, the log says so at startup.
+- OpenAI's o-series and some other reasoning models did not work: they reject `max_tokens`, which was always sent.
+- The log says why Ollama refused a request, such as "model 'qwen2.5' not found", and when a reply was cut off by a limit.
+- The Telegram bot did not answer at all when the LLM failed. Now it sends the character's error message. Replies over 4096 characters, which Telegram refuses, arrive in several messages.
+- When Telegram answered with an error, the log showed the bot token and not the reason. Now it shows only the reason. If you have shared such a log, get a new token from @BotFather.
+
+### Changed
+
+- The samples and the reply language moved from the system prompt to the last message. The beginning of the prompt stays the same from message to message, so a local model only has to read what is new: in everyday chat, about 2 to 7 seconds instead of 11 to 23 on a CPU. When a conversation outgrows the context, its oldest part is dropped and the rest is read again, which can take two minutes there.
+- Default models: `claude-haiku-5-5` (at low effort) and `deepseek-flash` (without thinking). The models set in `.env` stay, but are asked for the same: low effort from Claude models other than 4.5, no thinking from DeepSeek's.
+- Ollama is asked to let models answer without thinking first. A few, such as gpt-oss, cannot turn it off.
+- `LLM_TIMEOUT_SECONDS` is 300 by default instead of 120, for long conversations on computers without a GPU.
+- OpenAI-compatible servers get no temperature unless `LLM_TEMPERATURE_OPENAI` is set.
+- The Anthropic SDK must be 1.0 or newer.
+
+### Removed (breaking)
+
+- `SESSION_MAX_HISTORY`. `LLM_CONTEXT_TOKENS` decides how much of a conversation is kept.
+- `LLM_MAX_TOKENS_CLAUDE` and `LLM_MAX_TOKENS_OPENAI`. `LLM_MAX_TOKENS` takes their place.
+
+### Upgrading from v0.9
+
+The three removed settings do nothing any more and can be deleted from `.env`. If you had lowered `SESSION_MAX_HISTORY` on purpose, for example to save money, set `LLM_CONTEXT_TOKENS` instead. If your key was only in `OPENAI_API_KEY`, set `OPENAI_COMPAT_API_KEY`.
+
+The longer memory has a price. With Claude and DeepSeek, a long conversation now sends up to about 14,000 tokens per message instead of about 1,300 to 2,400. What the provider has read shortly before costs a tenth or less, but after a pause of more than five minutes Claude charges 1.25 times the full price for all of it. Ollama needs memory for 8192 tokens. `LLM_CONTEXT_TOKENS=4096` limits both.
+
 ## v0.9.0
 
 Characters are swappable. Everything that makes a character lives in one directory, `characters/<id>/`, and `CHARACTER=<id>` selects it. `docs/tutorial.md` shows how to make one, and `docs/characters.md` describes the format.

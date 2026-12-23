@@ -9,6 +9,7 @@ from typing import Any
 from nenebot.character import Character
 from nenebot.infrastructure.faiss_store import FaissVectorStore
 from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages
+from nenebot.services.rag_pipeline import RAGPipeline
 
 
 class FakeLLMClient(BaseLLMClient):
@@ -39,12 +40,11 @@ class FakeLLMClient(BaseLLMClient):
             raise self.fail_with
 
 
-class FakeRAGPipeline:
+class FakeRAGPipeline(RAGPipeline):
     """Returns a fixed reference sample instead of searching an index."""
 
     def __init__(self, character: Character) -> None:
-        self.character = character
-        self.vector_store = FaissVectorStore()
+        super().__init__(character, FaissVectorStore(), None)
 
     def retrieve(self, query: str, top_k: int = 3) -> list[dict[str, Any]]:
         sample = {
@@ -53,20 +53,6 @@ class FakeRAGPipeline:
             "similarity_score": 0.92,
         }
         return [sample][:top_k]
-
-    def process_query(
-        self,
-        query: str,
-        top_k: int,
-        history: list[dict[str, str]],
-        response_language: str,
-    ) -> tuple[list[dict[str, str]], list[dict[str, Any]]]:
-        messages = [
-            {"role": "system", "content": f"stub:{response_language}"},
-            *history,
-            {"role": "user", "content": query},
-        ]
-        return messages, self.retrieve(query, top_k)
 
 
 class FakeEmbeddingService:

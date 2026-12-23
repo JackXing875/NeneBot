@@ -47,8 +47,8 @@ NeneBot 让模型用角色本人的口吻说话。一个角色就是一个目录
 - **可切换的 LLM**：本地 [Ollama](https://ollama.com)、Claude、DeepSeek 或任意 OpenAI 兼容接口，由 `LLM_PROVIDER` 选择。
 - **检索台词样本**：对你提供的台词样本做余弦相似度检索和意图感知重排；首次启动时自动构建索引。没有样本时不会加载向量模型。
 - **流式输出**：基于 SSE，回复边生成边显示。
-- **多轮记忆**：按会话保存，可存内存或 Redis。
-- **回复语言**跟随用户（中文、英文、日文），也可以按要求切换。
+- **多轮记忆**：按会话保存，模型的上下文（`LLM_CONTEXT_TOKENS`）装得下多少就记住多少，可存内存或 Redis。
+- **回复语言**跟随用户（中文、英文、日文），也可以按要求切换（「请用日语回复」）。
 - **网页界面**（Vue 3 + Vite + Tailwind）：界面语言跟随角色，生产环境由同一个进程托管。
 - **Telegram 机器人**：支持长轮询和 webhook。
 - **精简的运维面**：一个 `/health` 接口、带请求 ID 的 JSON 日志、可选的访问令牌、按 IP 限流。
@@ -70,9 +70,14 @@ cp .env.example .env    # 然后选择 LLM（见下）
 LLM_PROVIDER=ollama
 LLM_MODEL_NAME=qwen2.5
 
-# DeepSeek 或其他 OpenAI 兼容接口
+# DeepSeek
 # LLM_PROVIDER=deepseek
 # OPENAI_COMPAT_API_KEY=sk-...
+
+# 其他 OpenAI 兼容接口，这里以 LM Studio 为例（需要 Key 时再设置 OPENAI_COMPAT_API_KEY）
+# LLM_PROVIDER=openai
+# OPENAI_COMPAT_BASE_URL=http://127.0.0.1:1234/v1
+# OPENAI_COMPAT_MODEL=...
 
 # Claude
 # LLM_PROVIDER=claude
@@ -160,7 +165,8 @@ nenebot build-index      重新构建当前角色的向量索引
 | --- | --- | --- |
 | `CHARACTER` | `nene` | 要运行的角色，即 `characters/` 下的目录名 |
 | `LLM_PROVIDER` | `ollama` | `ollama`、`claude`、`deepseek` 或 `openai` |
-| `LLM_TIMEOUT_SECONDS` | `120` | 模型超过这么久没有输出就放弃 |
+| `LLM_CONTEXT_TOKENS` | Ollama 为 `8192`，Claude 和 DeepSeek 为 `16384`，其他服务为 `4096` | 每条消息中模型读写的总量。调大能记住更长的对话，但会占用更多内存（Ollama）或增加费用（API）。LM Studio、vLLM 等服务启动时设定的上下文长度不能小于它 |
+| `LLM_TIMEOUT_SECONDS` | `300` | 模型超过这么久没有输出就放弃 |
 | `API_AUTH_TOKENS` | 空 | 逗号分隔的访问令牌；为空时聊天 API 不需要鉴权 |
 | `API_RATE_LIMIT_COUNT` / `_WINDOW_SECONDS` | `20` / `60` | 每个 IP 在窗口内的聊天请求上限（0 表示关闭） |
 | `MATCH_THRESHOLD` | `0.55` | 样本被视为「相近」所需的余弦相似度 |
@@ -245,7 +251,7 @@ make test      # pytest
 make smoke     # 连接一个假的 LLM 启动应用，检查主要接口
 ```
 
-CI 会在 Python 3.11 和 3.12 上运行这些检查，构建前端，在全新检出并用 pip 安装的环境中运行冒烟测试，并构建和测试 Docker 镜像。依赖写在 `pyproject.toml` 中，修改后运行 `make lock` 更新 `uv.lock` 和锁定版本的 `requirements.txt`。提交 PR 前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，版本变化见 [CHANGELOG.md](CHANGELOG.md)。
+CI 会在 Python 3.11 和 3.12 上运行这些检查，构建前端，在全新检出并用 pip 安装的环境中运行冒烟测试和 `nenebot evaluate`（谷雨），并构建和测试 Docker 镜像。依赖写在 `pyproject.toml` 中，修改后运行 `make lock` 更新 `uv.lock` 和锁定版本的 `requirements.txt`。提交 PR 前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 常见问题
 

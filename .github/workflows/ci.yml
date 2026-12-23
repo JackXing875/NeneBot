@@ -71,6 +71,18 @@ jobs:
       - run: npm ci && npm run build
         working-directory: frontend
       - run: python scripts/smoke_test.py
+      - uses: actions/cache@v6
+        id: embedding-model
+        with:
+          path: ~/.cache/huggingface/hub
+          key: embedding-model-bge-small-zh-v1.5
+      # Retrieval with the real embedding model, for the character whose samples are in
+      # the repository. Without a cached model it is downloaded from Hugging Face.
+      - run: nenebot evaluate
+        timeout-minutes: 5
+        env:
+          CHARACTER: guyu
+          HF_HUB_OFFLINE: ${{ steps.embedding-model.outputs.cache-hit == 'true' && '1' || '0' }}
 
   docker:
     runs-on: ubuntu-latest
