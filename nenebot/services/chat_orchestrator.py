@@ -43,16 +43,24 @@ def prepare_chat_turn(
     sessions: SessionStore,
 ) -> PreparedChatTurn:
     """Blocking (embedding + session I/O): run it in a worker thread from async code."""
+    character = rag.character
     session_id = sessions.get_or_create(session_id)
     history = sessions.get_history(session_id)
     language, requested = resolve_reply_language(
         query,
-        default=rag.character.language,
+        default=character.language,
         stored_preference=sessions.get_preferred_language(session_id),
         history=history,
     )
     if requested:
         sessions.set_preferred_language(session_id, language)
+
+    # The user has read the greeting and may be answering it, so it starts the history.
+    # Many models want the first message to be the user's; a neutral one goes before it.
+    # Small models tend to stay in the greeting's language, so other languages go without.
+    if not history and language == character.language:
+        sessions.add_turn(session_id, character.locale.conversation_start, character.greeting)
+        history = sessions.get_history(session_id)
 
     messages, contexts = rag.process_query(query, top_k, history, response_language=language)
     return PreparedChatTurn(

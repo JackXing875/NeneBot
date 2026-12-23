@@ -34,7 +34,7 @@ def test_chat_continues_a_session(make_client, fake_session_store) -> None:
     client.post("/v1/chat", json={"query": "晚安", "session_id": first["session_id"]})
 
     history = fake_session_store.get_history(first["session_id"])
-    assert [m["content"] for m in history] == ["你好", "stub-reply", "晚安", "stub-reply"]
+    assert [m["content"] for m in history[2:]] == ["你好", "stub-reply", "晚安", "stub-reply"]
 
 
 def test_a_requested_language_is_kept_for_the_session(make_client) -> None:
@@ -44,7 +44,7 @@ def test_a_requested_language_is_kept_for_the_session(make_client) -> None:
     for _ in range(2):
         client.post("/v1/chat", json={"query": "谢谢", "session_id": session_id})
 
-    assert [messages[0]["content"] for messages in llm.calls] == ["stub:en"] * 3
+    assert all(messages[-1]["content"].endswith("Reply in English.") for messages in llm.calls)
 
 
 def test_replies_default_to_the_characters_language(make_client, make_character) -> None:
@@ -54,7 +54,8 @@ def test_replies_default_to_the_characters_language(make_client, make_character)
     client.post("/v1/chat", json={"query": "hello"})
     client.post("/v1/chat", json={"query": "今天有点累"})
 
-    assert [messages[0]["content"] for messages in llm.calls] == ["stub:en", "stub:zh"]
+    prompts = [messages[-1]["content"] for messages in llm.calls]
+    assert [prompt.endswith("请用中文回复。") for prompt in prompts] == [False, True]
 
 
 def test_character_is_public_and_has_what_a_client_shows(
@@ -192,7 +193,7 @@ def test_stream_sends_meta_chunks_and_done(make_client, fake_session_store) -> N
     assert events[0]["references"][0]["similarity_score"] == 0.92
     assert "".join(e["content"] for e in events if e["type"] == "chunk") == "stub-reply"
     history = fake_session_store.get_history(events[0]["session_id"])
-    assert history[-1] == {"role": "assistant", "content": "stub-reply"}
+    assert [m["content"] for m in history[2:]] == ["你好", "stub-reply"]
 
 
 def test_stream_reports_llm_failure_then_finishes(make_client, fake_session_store) -> None:
@@ -203,7 +204,7 @@ def test_stream_reports_llm_failure_then_finishes(make_client, fake_session_stor
     events = sse_events(response.text)
     assert [event["type"] for event in events] == ["meta", "chunk", "error", "done"]
     assert events[2]["message"] == "（桃桃的思绪突然断开了……）"
-    assert fake_session_store.get_history(events[0]["session_id"]) == []
+    assert "你好" not in str(fake_session_store.get_history(events[0]["session_id"]))
 
 
 def test_chat_maps_provider_failure_to_503(make_client) -> None:

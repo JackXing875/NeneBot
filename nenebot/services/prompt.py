@@ -16,22 +16,15 @@ def build_messages(
     history: list[dict[str, str]],
     response_language: Language,
 ) -> list[dict[str, str]]:
-    """Return the system prompt, the greeting, the session's history and the user's message.
+    """Return the system prompt, the history and the message.
 
     Everything that changes from turn to turn is in the last message. LLMs process a
     beginning they have seen before much faster, and providers charge less for it.
     """
-    messages = [{"role": "system", "content": build_system_prompt(character)}]
-    # The user has read the greeting and may be answering it. Many models want the
-    # first message to be the user's, so a neutral one goes before it. Small models
-    # tend to stay in the greeting's language, so other languages go without.
-    if response_language == character.language:
-        messages += [
-            {"role": "user", "content": character.locale.conversation_start},
-            {"role": "assistant", "content": character.greeting},
-        ]
+    system = {"role": "system", "content": build_system_prompt(character)}
     content = _build_user_message(character, query, samples, response_language)
-    return [*messages, *history, {"role": "user", "content": content}]
+    message = {"role": "user", "content": content}
+    return [system, *history, message]
 
 
 def build_system_prompt(character: Character) -> str:

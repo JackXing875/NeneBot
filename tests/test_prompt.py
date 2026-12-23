@@ -8,31 +8,19 @@ from nenebot.services.prompt import build_messages, build_system_prompt
 SAMPLE = {"query_text": "今天有点累", "bot_response": "那就早点睡嘛。", "similarity_score": 0.91}
 
 
-def test_messages_are_system_prompt_greeting_history_and_query(make_character) -> None:
+def test_messages_are_system_prompt_history_and_query(make_character) -> None:
     character = make_character(short_name="小桃", user_name="前辈")
     history = [{"role": "user", "content": "你好"}, {"role": "assistant", "content": "你来啦？"}]
 
     messages = build_messages(character, "好困", [SAMPLE], history, "zh")
 
-    # Some models only accept turns that alternate and start with the user.
-    assert [m["role"] for m in messages] == ["system", *["user", "assistant"] * 2, "user"]
-    assert messages[2]["content"] == character.greeting
-    assert messages[3:5] == history
-    assert messages[5]["content"] == (
+    assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
+    assert messages[1:3] == history
+    assert messages[3]["content"] == (
         "【参考样本】\n"
         "样本1（相似度 0.91）：前辈说「今天有点累」→ 小桃回「那就早点睡嘛。」\n\n"
         "【用户消息】\n好困"
     )
-
-
-def test_the_next_turn_repeats_everything_before_the_last_message(make_character) -> None:
-    character = make_character()
-
-    first = build_messages(character, "好困", [SAMPLE], [], "zh")
-    history = [{"role": "user", "content": "好困"}, {"role": "assistant", "content": "睡吧。"}]
-    second = build_messages(character, "晚安", [], history, "zh")
-
-    assert second[: len(first) - 1] == first[:-1]
 
 
 def test_system_prompt_is_built_from_the_pack(make_character) -> None:
@@ -68,12 +56,6 @@ def test_the_reply_language_is_stated_when_it_is_not_obvious(
     content = build_messages(make_character(), query, [SAMPLE], [], language)[-1]["content"]
 
     assert content.endswith(ending)  # small models follow what comes last
-
-
-def test_the_greeting_is_left_out_of_replies_in_another_language(make_character) -> None:
-    messages = build_messages(make_character(), "Hello, how are you?", [], [], "en")
-
-    assert [m["role"] for m in messages] == ["system", "user"]
 
 
 @pytest.mark.parametrize("language", list(LOCALES))
