@@ -109,7 +109,7 @@ The first start with samples takes longer: NeneBot downloads the embedding model
 > Without samples: I can imagine, long days can be tough. Rain's just starting to let up, there's a nice ten minutes after the rain stops, you know? Hot cocoa might be just the thing.<br>
 > With samples: Then you must be worn out. Sit tight and listen to the rain for a bit. It can be soothing, don't you think?
 
-- **Start with what comes up most**: greetings, being tired, not sleeping, good news, bad news, thanks, and questions about the character. The finished pack has 59 samples, but ten or so already make a difference.
+- **Start with what comes up most**: greetings, being tired, not sleeping, good news, bad news, thanks, and questions about the character. The finished pack has 87 samples, but ten or so already make a difference.
 - **Write the user's side the way people chat**, short and casual, so that it is found.
 - **Make the replies as long as you want them to be**, and vary the openings and comparisons, or everything the character says will sound the same.
 - **Write the important answers as samples.** When a message is close to a sample, small models often repeat it almost word for word.
