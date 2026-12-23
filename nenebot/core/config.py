@@ -37,8 +37,6 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_env: str = "dev"
-
     # --- Server ---
     api_title: str = "NeneBot API"
     host: str = "0.0.0.0"
@@ -52,10 +50,10 @@ class Settings(BaseSettings):
 
     # --- LLM provider ---
     llm_provider: LLMProvider = "ollama"
-    llm_timeout_seconds: float = 120.0  # max wait for the next streamed chunk
+    llm_timeout_seconds: float = 300.0  # max wait for the next streamed chunk
     llm_max_retries: int = 2  # SDK-level retries for the cloud providers
     llm_max_tokens: int = 2048  # upper limit for one reply, the model's thinking included
-    llm_context_tokens: int = 8192  # upper limit for prompt and reply together
+    llm_context_tokens: Optional[int] = None  # default: see `context_tokens`
 
     ollama_base_url: str = "http://127.0.0.1:11434"
     llm_model_name: str = "qwen2.5"
@@ -82,7 +80,6 @@ class Settings(BaseSettings):
     session_backend: str = "memory"  # memory | redis
     redis_url: str = "redis://127.0.0.1:6379/0"
     session_ttl_seconds: int = 86400
-    session_max_history: int = 20  # messages (user + assistant) kept per session
 
     # --- Access control ---
     api_auth_tokens: str = ""  # comma-separated bearer tokens; empty = /v1 is open
@@ -105,13 +102,20 @@ class Settings(BaseSettings):
         return str(value).strip().lower()
 
     @property
-    def effective_llm_model(self) -> str:
-        """Model name used by the active provider."""
-        if self.llm_provider == "claude":
-            return self.claude_model_name
-        if self.llm_provider in ("deepseek", "openai"):
-            return self.openai_compat_model
-        return self.llm_model_name
+    def context_tokens(self) -> int:
+        """How many tokens prompt and reply may have together."""
+        if self.llm_context_tokens:
+            return self.llm_context_tokens
+        if self.llm_provider == "ollama":
+            return 8192  # it is told to use this much, and takes memory for it
+        if self.llm_provider == "claude" or "api.deepseek.com" in self.openai_compat_base_url:
+            return 16384  # they allow far more
+        return 4096  # servers for local models often start with this and refuse longer prompts
+
+    @property
+    def reply_tokens(self) -> int:
+        """How many of them a prompt leaves free for the reply."""
+        return min(self.llm_max_tokens, self.context_tokens // 4)
 
     @property
     def cors_origins(self) -> list[str]:

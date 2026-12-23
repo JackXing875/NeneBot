@@ -14,6 +14,7 @@ from nenebot.infrastructure.llm_base import (
     BaseLLMClient,
     ChatMessages,
     check_stop_reason,
+    estimate_tokens,
 )
 
 logger = logging.getLogger(__name__)
@@ -32,14 +33,12 @@ class OpenAICompatClient(BaseLLMClient):
             max_retries=settings.llm_max_retries,
         )
         self.model_name = settings.openai_compat_model
-        # OpenAI itself renamed this parameter; other servers may only know the old name.
-        is_openai = "api.openai.com" in settings.openai_compat_base_url
-        limit = "max_completion_tokens" if is_openai else "max_tokens"
-        self._options: dict[str, Any] = {limit: settings.llm_max_tokens}
+        self._is_openai = "api.openai.com" in settings.openai_compat_base_url
+        self._options: dict[str, Any] = {}
         if settings.llm_temperature_openai is not None:
             self._options["temperature"] = settings.llm_temperature_openai
         is_deepseek = "api.deepseek.com" in settings.openai_compat_base_url
-        if (is_deepseek or is_openai) and not settings.openai_compat_api_key:
+        if (is_deepseek or self._is_openai) and not settings.openai_compat_api_key:
             logger.warning("OPENAI_COMPAT_API_KEY is not set: the API will refuse every message.")
         if is_deepseek:
             # DeepSeek's models think by default, which only delays a chat reply.
@@ -51,9 +50,17 @@ class OpenAICompatClient(BaseLLMClient):
             messages=cast(list[ChatCompletionMessageParam], messages),
             stream=True,
             **self._options,
+            **self._reply_limit(messages),
         )
         async for chunk in stream:
             for choice in chunk.choices or []:  # none in a chunk that only reports the usage
                 if choice.delta.content:
                     yield choice.delta.content
                 check_stop_reason(choice.finish_reason)
+
+    def _reply_limit(self, messages: ChatMessages) -> dict[str, Any]:
+        if self._is_openai:  # it renamed the parameter; other servers may not know the new name
+            return {"max_completion_tokens": settings.llm_max_tokens}
+        # Some servers refuse a request for more than what is left of their context.
+        free = settings.context_tokens - estimate_tokens(messages)
+        return {"max_tokens": min(settings.llm_max_tokens, max(free, settings.reply_tokens))}

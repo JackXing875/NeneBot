@@ -12,6 +12,7 @@ from nenebot.infrastructure.llm_base import (
     BaseLLMClient,
     ChatMessages,
     check_stop_reason,
+    estimate_tokens,
 )
 
 
@@ -24,7 +25,7 @@ class OllamaClient(BaseLLMClient):
         self._options = {
             "temperature": settings.llm_temperature_ollama,
             "top_p": settings.llm_top_p_ollama,
-            "num_ctx": settings.llm_context_tokens,
+            "num_ctx": settings.context_tokens,
             "num_predict": settings.llm_max_tokens,
         }
 
@@ -34,7 +35,9 @@ class OllamaClient(BaseLLMClient):
             "messages": messages,
             "stream": True,
             "think": False,  # the user would wait without seeing anything
-            "options": self._options,
+            # When the context overflows, Ollama drops the oldest part of it. That must not
+            # be the first message, which describes the character.
+            "options": {**self._options, "num_keep": estimate_tokens(messages[:1])},
         }
         # trust_env=False keeps http(s)_proxy variables from routing local
         # Ollama traffic through a proxy (a common cause of 502 errors).

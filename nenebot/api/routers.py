@@ -119,7 +119,11 @@ async def chat_stream(
                 parts.append(chunk)
                 yield _sse({"type": "chunk", "content": chunk})
             await asyncio.to_thread(
-                services.session_store.add_turn, prepared.session_id, body.query, "".join(parts)
+                services.session_store.add_turn,
+                prepared.session_id,
+                body.query,
+                "".join(parts),
+                replace=prepared.replace,
             )
         except Exception:
             logger.exception("chat_stream_failed", extra={"session_id": prepared.session_id})

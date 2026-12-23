@@ -6,6 +6,7 @@ Shared by the HTTP API, the Telegram adapter and the evaluation tools.
 from __future__ import annotations
 
 import asyncio
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,7 +14,7 @@ from nenebot.infrastructure.llm_base import BaseLLMClient
 from nenebot.locales import Language
 from nenebot.services.language_mode import resolve_reply_language
 from nenebot.services.rag_pipeline import RAGPipeline
-from nenebot.services.session_store import SessionStore
+from nenebot.services.session_store import Replacement, SessionStore
 
 
 @dataclass
@@ -24,6 +25,7 @@ class PreparedChatTurn:
     contexts: list[dict[str, Any]]
     messages: list[dict[str, str]]
     response_language: Language
+    replace: Replacement  # the stored history, and what the prompt has of it
 
 
 @dataclass
@@ -44,7 +46,7 @@ def prepare_chat_turn(
 ) -> PreparedChatTurn:
     """Blocking (embedding + session I/O): run it in a worker thread from async code."""
     character = rag.character
-    session_id = sessions.get_or_create(session_id)
+    session_id = session_id or str(uuid.uuid4())
     history = sessions.get_history(session_id)
     language, requested = resolve_reply_language(
         query,
@@ -68,6 +70,7 @@ def prepare_chat_turn(
         contexts=contexts,
         messages=messages,
         response_language=language,
+        replace=(history, messages[1:-1]),
     )
 
 
@@ -90,7 +93,9 @@ async def generate_chat_turn(
         sessions=sessions,
     )
     reply = await llm.chat(prepared.messages)
-    await asyncio.to_thread(sessions.add_turn, prepared.session_id, query, reply)
+    await asyncio.to_thread(
+        sessions.add_turn, prepared.session_id, query, reply, replace=prepared.replace
+    )
     return ChatTurnResult(
         reply=reply,
         session_id=prepared.session_id,

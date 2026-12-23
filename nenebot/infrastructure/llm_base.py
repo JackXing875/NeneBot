@@ -16,6 +16,15 @@ logger = logging.getLogger(__name__)
 ChatMessages = list[dict[str, str]]
 
 
+def estimate_tokens(messages: ChatMessages) -> int:
+    """Estimate how many tokens the messages have, on the high side for most models.
+
+    In Chinese, Japanese and English, most of their tokens have at least three bytes. Phi-4 and
+    Mistral 7B need up to a quarter more. Each message adds a few tokens that mark its role.
+    """
+    return sum(len(message["content"].encode()) // 3 + 6 for message in messages)
+
+
 def check_stop_reason(reason: str | None) -> None:
     """Report a reply that is not complete, given the provider's reason for ending it."""
     if reason in ("length", "max_tokens", "model_context_window_exceeded"):

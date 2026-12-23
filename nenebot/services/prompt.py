@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from nenebot.character import Character
+from nenebot.core.config import settings
+from nenebot.infrastructure.llm_base import ChatMessages, estimate_tokens
 from nenebot.locales import LOCALES, Language
 from nenebot.services.language_mode import possible_languages
 
@@ -16,7 +18,7 @@ def build_messages(
     history: list[dict[str, str]],
     response_language: Language,
 ) -> list[dict[str, str]]:
-    """Return the system prompt, the history and the message.
+    """Return the system prompt, the newest part of the history that fits, and the message.
 
     Everything that changes from turn to turn is in the last message. LLMs process a
     beginning they have seen before much faster, and providers charge less for it.
@@ -24,7 +26,39 @@ def build_messages(
     system = {"role": "system", "content": build_system_prompt(character)}
     content = _build_user_message(character, query, samples, response_language)
     message = {"role": "user", "content": content}
-    return [system, *history, message]
+    room = settings.context_tokens - settings.reply_tokens - estimate_tokens([system, message])
+    recent = keep_newest(history, room)
+    return [system, *recent, message]
+
+
+def keep_newest(history: ChatMessages, max_tokens: int) -> ChatMessages:
+    """Return the history if it fits, and otherwise its newest part.
+
+    That leaves a quarter of the room free. The conversation can grow for a while before it
+    is cut again, which makes the LLM read all of it again.
+    """
+    excess = estimate_tokens(history) - max_tokens
+    if excess <= 0:
+        return history
+    excess += max_tokens // 4
+    oldest: ChatMessages = []
+    while history and excess > 0:
+        oldest, history = history[:2], history[2:]
+        excess -= estimate_tokens(oldest)
+    # Only a long text leaves another quarter free. "Go on" refers to its end, so that stays.
+    if -excess > max(max_tokens // 4, 100):
+        history = [*_shorten(oldest, -excess), *history]
+    return history
+
+
+def _shorten(exchange: ChatMessages, max_tokens: int) -> ChatMessages:
+    """Return the end of its texts."""
+    shorter = min(estimate_tokens([message]) for message in exchange)
+    size = 3 * (max(max_tokens // 2, max_tokens - shorter) - 6)  # in bytes, see estimate_tokens
+    return [
+        {**message, "content": message["content"].rstrip().encode()[-size:].decode(errors="ignore")}
+        for message in exchange
+    ]
 
 
 def build_system_prompt(character: Character) -> str:

@@ -5,6 +5,8 @@ from itertools import pairwise
 
 import pytest
 
+from nenebot.core.config import settings
+from nenebot.infrastructure.llm_base import estimate_tokens
 from nenebot.services.chat_orchestrator import generate_chat_turn
 from nenebot.services.session_store import InMemorySessionStore
 from tests.fakes import FakeLLMClient, FakeRAGPipeline
@@ -56,3 +58,23 @@ def test_an_unclear_message_is_answered_in_the_language_of_the_conversation(chat
     prompts = chat("Hello, how are you?", "ok")
 
     assert prompts[1][-1]["content"].endswith("Reply in English.")
+
+
+def test_what_no_longer_fits_is_forgotten_many_exchanges_at_once(chat, monkeypatch) -> None:
+    """Each time, the LLM has to read the whole conversation again."""
+    monkeypatch.setattr(settings, "llm_context_tokens", 3000)
+
+    prompts = chat(*(f"第{n}句" for n in range(300)))
+
+    assert max(map(estimate_tokens, prompts)) <= 3000 - settings.reply_tokens
+    assert 5 < sum(before[1] != after[1] for before, after in pairwise(prompts)) < 20
+
+
+def test_the_end_of_a_long_text_is_remembered(chat, monkeypatch) -> None:
+    """It seldom changes, either."""
+    monkeypatch.setattr(settings, "llm_context_tokens", 3000)
+
+    _, *prompts = chat("长" * 3000 + "完。", *(f"第{n}句" for n in range(50)))
+
+    assert all(prompt[1]["content"].endswith("长完。") for prompt in prompts)
+    assert sum(before[1] != after[1] for before, after in pairwise(prompts)) < 5

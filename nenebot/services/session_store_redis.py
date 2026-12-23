@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-import uuid
 from typing import cast
 
 from redis import Redis
 
+from nenebot.infrastructure.llm_base import ChatMessages
 from nenebot.locales import Language
-from nenebot.services.session_store import ChatMessage
+from nenebot.services.session_store import Replacement
 
 
 class RedisSessionStore:
@@ -25,7 +25,6 @@ class RedisSessionStore:
         self,
         redis_url: str,
         character_id: str,
-        max_history: int = 20,
         ttl_seconds: int = 86400,
         client: Redis | None = None,
     ) -> None:
@@ -33,29 +32,24 @@ class RedisSessionStore:
             client if client is not None else Redis.from_url(redis_url, decode_responses=True)
         )
         self.character_id = character_id
-        self.max_history = max_history
         self.ttl = ttl_seconds if ttl_seconds > 0 else None  # None: keep them forever
 
-    def get_or_create(self, session_id: str | None) -> str:
-        return session_id if session_id else str(uuid.uuid4())
+    def get_history(self, session_id: str) -> ChatMessages:
+        raw = cast(str | None, self.client.get(self._key(session_id)))
+        history = cast(ChatMessages, json.loads(raw)) if raw else []
+        return history[len(history) % 2 :]  # v0.9 could cut an exchange in half
 
-    def get_history(self, session_id: str) -> list[ChatMessage]:
-        raw = self.client.get(self._key(session_id))
-        if not raw or not isinstance(raw, (str, bytes, bytearray)):
-            return []
-        loaded = json.loads(raw)
-        return loaded if isinstance(loaded, list) else []
-
-    def add_turn(self, session_id: str, user_msg: str, assistant_msg: str) -> None:
+    def add_turn(
+        self, session_id: str, user_msg: str, assistant_msg: str, *, replace: Replacement = ([], [])
+    ) -> None:
         history = self.get_history(session_id)
-        history.extend(
-            [
-                {"role": "user", "content": user_msg},
-                {"role": "assistant", "content": assistant_msg},
-            ]
-        )
-        if len(history) > self.max_history:
-            history = history[-self.max_history :]
+        old, new = replace
+        if history[: len(old)] == old:
+            history[: len(old)] = new
+        history += [
+            {"role": "user", "content": user_msg},
+            {"role": "assistant", "content": assistant_msg},
+        ]
         value = json.dumps(history, ensure_ascii=False)
         self.client.set(self._key(session_id), value, ex=self.ttl)
         if self.ttl:  # the language has to live as long as the conversation
@@ -68,8 +62,7 @@ class RedisSessionStore:
         self.client.set(self._language_key(session_id), language, ex=self.ttl)
 
     def clear(self, session_id: str) -> None:
-        self.client.delete(self._key(session_id))
-        self.client.delete(self._language_key(session_id))
+        self.client.delete(self._key(session_id), self._language_key(session_id))
 
     def _key(self, session_id: str) -> str:
         return f"nenebot:{self.character_id}:session:{session_id}"

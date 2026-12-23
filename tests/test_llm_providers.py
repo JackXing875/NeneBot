@@ -13,7 +13,7 @@ import pytest
 
 from nenebot.core.config import settings
 from nenebot.core.exceptions import LLMProviderUnavailableError
-from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages
+from nenebot.infrastructure.llm_base import BaseLLMClient, ChatMessages, estimate_tokens
 from nenebot.runtime import create_llm_client
 
 MESSAGES = [
@@ -138,6 +138,7 @@ def test_ollama(api, make_llm) -> None:
     assert request["messages"] == MESSAGES
     assert request["options"]["num_ctx"] == 16384
     assert request["options"]["num_predict"] == 100
+    assert request["options"]["num_keep"] == estimate_tokens(MESSAGES[:1])
     assert request["think"] is False
 
 
@@ -158,6 +159,16 @@ def test_openai_compatible_servers_get_standard_parameters_only(api, make_llm) -
 
     request = {"model": "qwen3", "messages": MESSAGES, "stream": True, "max_tokens": 100}
     assert api.requests == [request, {**request, "temperature": 0.5}]
+
+
+def test_prompt_and_reply_fit_into_the_context_of_the_server(api, make_llm) -> None:
+    api.body = openai("ok")
+    llm = make_llm("openai", llm_context_tokens=4096, llm_max_tokens=2048)
+
+    for length in (100, 3000, 5000):
+        ask(llm, [{"role": "user", "content": "字" * length}])
+
+    assert [request["max_tokens"] for request in api.requests] == [2048, 1090, 1024]
 
 
 @pytest.mark.parametrize(

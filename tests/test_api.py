@@ -183,7 +183,8 @@ def test_invalid_requests_return_422(make_client, payload) -> None:
     assert body["details"]
 
 
-def test_stream_sends_meta_chunks_and_done(make_client, fake_session_store) -> None:
+def test_stream_sends_meta_chunks_and_done(make_client, fake_session_store, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "llm_context_tokens", 100)  # too few to keep the greeting
     response = make_client().post("/v1/chat/stream", json={"query": "你好", "top_k": 1})
 
     assert response.status_code == 200
@@ -193,7 +194,7 @@ def test_stream_sends_meta_chunks_and_done(make_client, fake_session_store) -> N
     assert events[0]["references"][0]["similarity_score"] == 0.92
     assert "".join(e["content"] for e in events if e["type"] == "chunk") == "stub-reply"
     history = fake_session_store.get_history(events[0]["session_id"])
-    assert [m["content"] for m in history[2:]] == ["你好", "stub-reply"]
+    assert [m["content"] for m in history] == ["你好", "stub-reply"]
 
 
 def test_stream_reports_llm_failure_then_finishes(make_client, fake_session_store) -> None:
