@@ -1,9 +1,11 @@
 import asyncio
 
+import httpx
 import pytest
 from fastapi import HTTPException
 
 from nenebot.adapters.telegram import (
+    TelegramBotAPI,
     TelegramBotRunner,
     configure_telegram_delivery,
     validate_telegram_webhook_secret,
@@ -43,7 +45,7 @@ class FakeTelegramAPI:
 
 def build_services(character: Character) -> RuntimeServices:
     return RuntimeServices(
-        rag_pipeline=FakeRAGPipeline(character),  # type: ignore[arg-type]
+        rag_pipeline=FakeRAGPipeline(character),
         llm_client=FakeLLMClient(),
         session_store=InMemorySessionStore(),
     )
@@ -132,6 +134,50 @@ def test_builtin_commands_reply_without_llm_call(make_character, language, expec
     for sent, text in zip(api.sent_messages, expected, strict=True):
         assert text in str(sent["text"])
     assert services.llm_client.calls == []  # type: ignore[attr-defined]
+
+
+def test_the_user_is_told_when_the_llm_fails(make_character) -> None:
+    api = FakeTelegramAPI()
+    services = build_services(make_character())
+    services.llm_client = FakeLLMClient([], fail_with=RuntimeError("boom"))
+    runner = TelegramBotRunner(api=api, services=services)
+    update = {"message": {"message_id": 99, "text": "你好", "chat": {"id": 123456}}}
+
+    assert asyncio.run(runner.handle_update(update)) is True
+
+    [message] = api.sent_messages
+    assert message["text"] == services.character.messages.error
+    assert "你好" not in str(services.session_store.get_history("telegram:123456"))
+
+
+def test_long_replies_are_sent_in_parts_that_telegram_accepts(monkeypatch) -> None:
+    sent: list[dict[str, object]] = []
+
+    async def post(self, url, json) -> httpx.Response:
+        sent.append(json)
+        return httpx.Response(200, json={"result": {}})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    text = "从前有一只猫😺\n" * 700
+
+    asyncio.run(TelegramBotAPI("token").send_message(1, text, reply_to_message_id=2))
+
+    parts = [str(message["text"]) for message in sent]
+    assert "\n".join(parts) == text.strip()
+    assert max(map(len, parts)) <= 4096
+    assert all(message["reply_to_message_id"] == 2 for message in sent)
+
+
+def test_errors_from_telegram_do_not_show_the_token(monkeypatch) -> None:
+    async def post(self, url, json) -> httpx.Response:
+        return httpx.Response(429, text="retry after 7", request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+
+    with pytest.raises(httpx.HTTPError, match="retry after 7") as excinfo:
+        asyncio.run(TelegramBotAPI("SECRET").delete_webhook())
+
+    assert "SECRET" not in str(excinfo.value)
 
 
 def test_validate_telegram_webhook_secret_allows_matching_secret(monkeypatch) -> None:

@@ -42,18 +42,18 @@ Put `CHARACTER=momo` in `.env` and run `nenebot dev`. While it runs, saving a fi
 | `greeting` | required | Opening line in the web UI and for Telegram's `/start`; the model knows that the character said it |
 | `card` | required | Who the character is; the system prompt starts with it |
 | `rules` | none | List of rules, added to the general ones |
-| `messages` | general texts | What the web UI says when something fails: `error` (no reply from the LLM), `rate_limited`, `offline` (no connection to the server) |
+| `messages` | general texts | What the character says when something fails: `error` (no reply from the LLM, also on Telegram) and, only in the web UI, `rate_limited` and `offline` (no connection to the server) |
 | `intents` | none | Topics that steer which samples are used, see [Intents](#intents) |
 | `exclude_samples` | none | List of regular expressions, see [Dialogue samples](#dialogue-samples) |
 | `schema_version` | `1` | Version of this format |
 
 Write the card in the character's language and address the character as "you": who they are, who the user is to them, how they talk, how long replies should be. The engine adds general rules by itself, such as staying in character, not copying samples and not inventing facts ([`nenebot/locales.py`](../nenebot/locales.py)).
 
-`persona.md` is for longer notes on personality, habits and knowledge. HTML comments (`<!-- ... -->`) are not sent to the model. With a small local model, keep the card and the notes below about 2,000 characters together: they are sent with every message, and Ollama's default context of 4,096 tokens also has to hold the conversation.
+`persona.md` is for longer notes on personality, habits and knowledge. HTML comments (`<!-- ... -->`) are not sent to the model. With a small local model, keep the card and the notes below about 2,000 characters together: they share the model's context (`LLM_CONTEXT_TOKENS`) with the conversation, so a longer card leaves less memory.
 
 ### Language
 
-`language` sets the language of the engine's part of the prompt, the web UI, the Telegram commands and the built-in intents. Replies follow the user: a message in Chinese, English or Japanese is answered in that language, and the character's own language is used when the message does not tell.
+`language` sets the language of the engine's part of the prompt, the web UI, the Telegram commands and the built-in intents. Replies follow the user: the character answers in the language the user writes in, which can be Chinese, English or Japanese. Very short messages ("Hello!", "ok") do not tell: they keep the language of the conversation, which starts in the character's own. When the user asks for a language ("please answer in English"), the character keeps to it until they ask for another one. Telling it to stop counts as asking for the language they write in, or else for the character's own. Merely mentioning a language changes nothing.
 
 It also picks the embedding model that finds samples: `BAAI/bge-small-zh-v1.5` for Chinese (a download of about 100 MB) and `paraphrase-multilingual-MiniLM-L12-v2` for English and Japanese (about 500 MB). To use another one, set `EMBEDDING_MODEL_NAME`, and adjust `MATCH_THRESHOLD` to its scores.
 
@@ -126,7 +126,7 @@ Name the images `assets/sprite.*` and `assets/background.*` (`png`, `webp`, `jpg
   expect: [bread, bakery, baker]
 ```
 
-`nenebot evaluate` shows the best sample for each message, without calling the LLM. `nenebot evaluate --live` also asks the LLM and notices replies that speak as an AI or are laid out like a document. It exits with an error if a check fails. The words are a rough signal: read the replies before changing anything.
+`nenebot evaluate` shows the best sample for each message, without calling the LLM. `nenebot evaluate --live` also asks the LLM and notices replies that speak as an AI, are laid out like a document or are in the wrong language. It exits with an error if a check fails. The words are a rough signal: read the replies before changing anything.
 
 ## Nene, the reference character
 

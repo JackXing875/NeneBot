@@ -35,7 +35,7 @@ make test       # pytest
 make smoke      # start the app against a fake LLM and check the main endpoints
 ```
 
-If you changed the web UI, also run `npm run build` in `frontend/`. CI runs all of this, plus the smoke test on a fresh pip install and a Docker build.
+If you changed the web UI, also run `npm run build` in `frontend/`. CI runs all of this, plus the smoke test and `CHARACTER=guyu nenebot evaluate` on a fresh pip install, and a Docker build. Run the evaluation yourself if you changed Guyu's samples, the intents or the retrieval.
 
 - **Tests** go through the real HTTP stack (`TestClient` with the real middleware and dependencies) and use fakes for the LLM and the embedding model.
 - **Dependencies** are declared in `pyproject.toml`. After changing them, run `make lock` and commit `uv.lock` and `requirements.txt` together. Keep the core small: optional integrations should not add required dependencies.

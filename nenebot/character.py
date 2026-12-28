@@ -54,7 +54,7 @@ class Intent(PackModel):
 
 
 class Messages(PackModel):
-    """What the web UI shows, in character, when something goes wrong."""
+    """What the character says when something goes wrong."""
 
     error: str = ""
     rate_limited: str = ""

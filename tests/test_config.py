@@ -1,3 +1,5 @@
+import pytest
+
 from nenebot.core.config import Settings, resolve_env_files
 
 
@@ -41,7 +43,6 @@ def test_settings_ignore_unknown_keys_in_env_file(tmp_path) -> None:
     settings = Settings(_env_file=str(env_file))
 
     assert settings.llm_provider == "deepseek"
-    assert settings.effective_llm_model == settings.openai_compat_model
 
 
 def test_settings_parse_lists(monkeypatch) -> None:
@@ -52,3 +53,27 @@ def test_settings_parse_lists(monkeypatch) -> None:
 
     assert settings.auth_tokens == ["a", "b"]
     assert settings.cors_origins == ["http://a.test", "http://b.test"]
+
+
+@pytest.mark.parametrize(
+    ("configured", "tokens"),
+    [
+        ({"llm_provider": "ollama"}, 8192),
+        # The address of another server may still be in the .env.
+        ({"llm_provider": "claude", "openai_compat_base_url": "http://localhost:1234/v1"}, 16384),
+        ({"llm_provider": "deepseek"}, 16384),
+        ({"llm_provider": "openai", "openai_compat_base_url": "http://localhost:1234/v1"}, 4096),
+        # The README of v0.9 suggested `deepseek` for every OpenAI-compatible server.
+        ({"llm_provider": "deepseek", "openai_compat_base_url": "http://localhost:1234/v1"}, 4096),
+        ({"llm_provider": "openai", "llm_context_tokens": 32768}, 32768),
+    ],
+)
+def test_the_default_context_suits_the_server(configured, tokens) -> None:
+    assert Settings(_env_file=None, **configured).context_tokens == tokens
+
+
+@pytest.mark.parametrize(("limit", "context", "reserved"), [(512, 8192, 512), (4096, 8192, 2048)])
+def test_the_reply_may_take_a_quarter_of_the_context(limit, context, reserved) -> None:
+    settings = Settings(_env_file=None, llm_max_tokens=limit, llm_context_tokens=context)
+
+    assert settings.reply_tokens == reserved

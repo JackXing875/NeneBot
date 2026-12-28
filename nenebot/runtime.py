@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 from nenebot.character import Character
 from nenebot.core.config import settings
-from nenebot.infrastructure.llm_base import BaseLLMClient
+from nenebot.infrastructure.llm_base import BaseLLMClient, estimate_tokens
+from nenebot.services.prompt import build_system_prompt
 from nenebot.services.rag_pipeline import RAGPipeline
 from nenebot.services.sample_index import open_index
 from nenebot.services.session_store import InMemorySessionStore, SessionStore
@@ -56,18 +57,25 @@ def create_session_store(character: Character) -> SessionStore:
             store = RedisSessionStore(
                 settings.redis_url,
                 character.id,
-                max_history=settings.session_max_history,
                 ttl_seconds=settings.session_ttl_seconds,
             )
             store.ping()
             return store
         except Exception as exc:
             logger.warning("Redis unavailable (%s); using in-memory sessions.", exc)
-    return InMemorySessionStore(max_history=settings.session_max_history)
+    return InMemorySessionStore()
 
 
 def build_runtime_services(character: Character) -> RuntimeServices:
     """Create everything a server needs to run the character."""
+    card_tokens = estimate_tokens([{"role": "system", "content": build_system_prompt(character)}])
+    if settings.context_tokens - settings.reply_tokens - card_tokens < 1000:  # ten exchanges
+        logger.warning(
+            "Card, rules and persona take about %d of %d tokens (LLM_CONTEXT_TOKENS), so the "
+            "character will remember little of a conversation. Shorten them or raise the limit.",
+            card_tokens,
+            settings.context_tokens,
+        )
     services = RuntimeServices(
         rag_pipeline=create_rag_pipeline(character),
         llm_client=create_llm_client(),

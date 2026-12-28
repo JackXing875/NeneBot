@@ -14,8 +14,10 @@ from dataclasses import dataclass, field
 from pydantic import Field
 
 from nenebot.character import Character, CharacterError, PackModel, read_yaml
+from nenebot.core.exceptions import NeneBotError
 from nenebot.infrastructure.llm_base import BaseLLMClient
 from nenebot.services.chat_orchestrator import generate_chat_turn
+from nenebot.services.language_mode import possible_languages
 from nenebot.services.rag_pipeline import RAGPipeline
 from nenebot.services.session_store import InMemorySessionStore
 
@@ -59,14 +61,21 @@ async def check_replies(rag: RAGPipeline, llm: BaseLLMClient, cases: list[EvalCa
     sessions = InMemorySessionStore()
     checks = []
     for case in cases:
-        turn = await generate_chat_turn(
-            query=case.message, session_id=None, top_k=3, rag=rag, llm=llm, sessions=sessions
-        )
+        try:
+            turn = await generate_chat_turn(
+                query=case.message, session_id=None, top_k=3, rag=rag, llm=llm, sessions=sessions
+            )
+        except NeneBotError as exc:
+            reason = str(exc.__cause__ or "") or exc  # a timeout has a cause without a text
+            checks.append(Check(case.message, "", [f"no reply: {reason}"]))
+            continue
         check = _check(case, turn.reply)
         if _OUT_OF_CHARACTER_RE.search(turn.reply):
             check.problems.append("speaks as an AI")
         if _DOCUMENT_LAYOUT_RE.search(turn.reply):
             check.problems.append("is laid out like a document")
+        if turn.response_language not in possible_languages(turn.reply):
+            check.problems.append("is in the wrong language")
         checks.append(check)
     return checks
 

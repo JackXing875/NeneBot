@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,7 @@ import yaml
 from fastapi.testclient import TestClient
 
 from nenebot.character import Character, load_character
-from nenebot.core.config import settings
+from nenebot.core.config import Settings, settings
 from nenebot.infrastructure.llm_base import BaseLLMClient
 from nenebot.main import create_app
 from nenebot.runtime import RuntimeServices
@@ -19,6 +20,14 @@ from tests.fakes import FakeLLMClient, FakeRAGPipeline
 
 CharacterFactory = Callable[..., Character]
 ClientFactory = Callable[..., TestClient]
+
+
+@pytest.fixture(autouse=True)
+def default_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Start every test from the defaults, whatever the developer's `.env` says."""
+    for name, value in Settings(_env_file=None):
+        monkeypatch.setattr(settings, name, value)
+    logging.getLogger().setLevel("INFO")  # set from `.env` when nenebot.main was imported
 
 
 @pytest.fixture
@@ -63,7 +72,7 @@ def sample_line(user: str, reply: str) -> str:
 
 @pytest.fixture
 def fake_session_store() -> InMemorySessionStore:
-    return InMemorySessionStore(max_history=6)
+    return InMemorySessionStore()
 
 
 @pytest.fixture
@@ -82,7 +91,7 @@ def make_client(
         character: Character | None = None,
     ) -> TestClient:
         services = RuntimeServices(
-            rag_pipeline=FakeRAGPipeline(character or make_character()),  # type: ignore[arg-type]
+            rag_pipeline=FakeRAGPipeline(character or make_character()),
             llm_client=llm or FakeLLMClient(),
             session_store=session_store or fake_session_store,
         )
