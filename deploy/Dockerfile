@@ -10,7 +10,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- Python dependencies, pinned by uv.lock ----
-FROM ghcr.io/astral-sh/uv:0.13.15 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM python:3.12-slim AS python-deps
 COPY --from=uv /uv /usr/local/bin/uv
